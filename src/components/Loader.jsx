@@ -26,7 +26,7 @@ export default function Loader() {
           animate={{ opacity: 1, letterSpacing: '0.08em' }}
           transition={{ duration: 1.2, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
         >
-          Praveen Gudil
+          Praveen Kudil
         </motion.p>
         <motion.p
           className="mt-3 text-[10px] font-semibold uppercase tracking-[0.45em] text-forest-300"

@@ -40,7 +40,7 @@ export default function Destinations({ id, eyebrow, title, intro, items, region,
       </div>
 
       <p className={`container-x mt-4 text-xs ${dark ? 'text-white/45' : 'text-charcoal/45'}`}>
-        Distances are approximate driving distances from Praveen Gudil Cottage.
+        Distances are approximate driving distances from Praveen Kudil Cottage.
       </p>
 
       <DestinationModal dest={selected} region={region} onClose={() => setSelected(null)} />

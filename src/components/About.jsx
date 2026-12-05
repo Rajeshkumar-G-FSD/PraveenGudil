@@ -21,7 +21,7 @@ export default function About() {
         {/* Images with parallax */}
         <div className="relative order-2 h-[460px] sm:h-[560px] lg:order-1">
           <motion.div style={{ y: y1 }} className="absolute top-0 left-0 h-[78%] w-[78%] overflow-hidden rounded-[2rem] shadow-2xl shadow-forest-950/20">
-            <Picture reveal name="praveengudil_viewfrom_esate" alt="Praveen Gudil Cottage seen across the tea estate"
+            <Picture reveal name="praveengudil_viewfrom_esate" alt="Praveen Kudil Cottage seen across the tea estate"
               sizes="(min-width:1024px) 40vw, 80vw" className="contents" imgClassName="h-full w-full object-cover" />
           </motion.div>
           <motion.div style={{ y: y2 }} className="absolute right-0 bottom-0 h-[52%] w-[52%] overflow-hidden rounded-[1.5rem] border-[6px] border-ivory shadow-xl">

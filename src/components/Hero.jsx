@@ -113,7 +113,7 @@ export default function Hero({ ready }) {
       ref={sectionRef}
       className="relative h-[100svh] min-h-[620px] overflow-hidden bg-forest-950"
       aria-roledescription="carousel"
-      aria-label="Discover Praveen Gudil Cottage"
+      aria-label="Discover Praveen Kudil Cottage"
       {...swipe}
     >
       <h1 className="sr-only">

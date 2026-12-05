@@ -1,6 +1,6 @@
 /**
  * ─────────────────────────────────────────────────────────────────────────────
- *  PRAVEEN GUDIL COTTAGE — CENTRAL SITE CONFIGURATION
+ *  PRAVEEN KUDIL COTTAGE — CENTRAL SITE CONFIGURATION
  * ─────────────────────────────────────────────────────────────────────────────
  *  Edit this one file to update property details, contact numbers, amenities,
  *  rooms & prices, destinations and distances. Nothing here should be guessed:
@@ -14,8 +14,8 @@
 
 /* ── Property ─────────────────────────────────────────────────────────────── */
 export const property = {
-  name: 'Praveen Gudil',
-  fullName: 'Praveen Gudil Cottage',
+  name: 'Praveen Kudil',
+  fullName: 'Praveen Kudil Cottage',
   tagline: 'A cottage among the tea estates of Coonoor',
   locality: 'Coonoor',
   district: 'The Nilgiris',
@@ -57,9 +57,9 @@ export const location = {
 export const seo = {
   /** TODO: replace with the live domain (also update public/sitemap.xml & robots.txt) */
   siteUrl: 'https://www.example.com',
-  title: 'Praveen Gudil Cottage | Family Cottage & Homestay in Coonoor, Nilgiris',
+  title: 'Praveen Kudil Cottage | Family Cottage & Homestay in Coonoor, Nilgiris',
   description:
-    'Praveen Gudil Cottage – a peaceful family cottage in Coonoor, just 900 m from Coonoor Railway Station. Tea-estate views, comfortable rooms and easy access to Coonoor and Ooty sightseeing.',
+    'Praveen Kudil Cottage – a peaceful family cottage in Coonoor, just 900 m from Coonoor Railway Station. Tea-estate views, comfortable rooms and easy access to Coonoor and Ooty sightseeing.',
 };
 
 /* ── Amenities ────────────────────────────────────────────────────────────────
@@ -272,7 +272,7 @@ export const scenicFallbacks = [
  * public/images/original; `link` = section the "Explore" button scrolls to.
  */
 export const heroSlides = [
-  { id: 'home-view', name: 'Home View', type: 'Praveen Gudil Cottage', image: 'praveengudil', link: '#about' },
+  { id: 'home-view', name: 'Home View', type: 'Praveen Kudil Cottage', image: 'praveengudil', link: '#about' },
   { id: 'rooms', name: 'Rooms', type: 'Couple & family rooms', image: 'praveengudil_bedroom_terrace_glass', link: '#rooms' },
   { id: 'balcony-view', name: 'Balcony View', type: 'Hills & tea estates', image: 'praveengudil_terrace_view_top', link: '#gallery' },
   { id: 'living-room', name: 'Living Room', type: 'Terrace living hall', image: 'praveengudil_livinghall_terrace', link: '#gallery' },

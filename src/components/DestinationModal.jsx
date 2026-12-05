@@ -55,7 +55,7 @@ export default function DestinationModal({ dest, region, onClose }) {
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 {distance && (
                   <span className="flex items-center gap-2 rounded-full bg-forest-50 px-4 py-2 text-sm font-medium text-forest-800">
-                    <MapPin className="h-4 w-4" /> {distance} from Praveen Gudil Cottage
+                    <MapPin className="h-4 w-4" /> {distance} from Praveen Kudil Cottage
                   </span>
                 )}
                 <a href={directionsUrl(dest.name, region)} target="_blank" rel="noopener noreferrer" className="btn-primary">

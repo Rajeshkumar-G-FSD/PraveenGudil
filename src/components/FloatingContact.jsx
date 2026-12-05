@@ -15,7 +15,7 @@ export default function FloatingContact() {
       initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 2.4 }}
     >
       {tel && (
-        <a href={tel} aria-label="Call Praveen Gudil Cottage"
+        <a href={tel} aria-label="Call Praveen Kudil Cottage"
           className="flex h-13 w-13 items-center justify-center rounded-full bg-forest-800 text-white shadow-lg shadow-black/20 transition hover:scale-110 hover:bg-forest-700">
           <Phone className="h-5 w-5" />
         </a>

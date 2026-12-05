@@ -1,4 +1,4 @@
-# Praveen Gudil Cottage – Website
+# Praveen Kudil Cottage – Website
 
 React + Vite + Tailwind CSS + Framer Motion.
 
