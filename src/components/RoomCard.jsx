@@ -1,0 +1,110 @@
+import { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { BedDouble, CalendarCheck, ChevronLeft, ChevronRight, Expand, Users, Check } from 'lucide-react';
+import Picture from './Picture.jsx';
+import WhatsAppIcon from './WhatsAppIcon.jsx';
+import useSwipe from '../hooks/useSwipe.js';
+import { staggerChild } from './Reveal.jsx';
+import { whatsappUrl } from '../data/helpers.js';
+import { categoryById, inr, openAssistant } from '../data/booking.js';
+import { mealsIncluded } from '../data/siteConfig.js';
+
+export default function RoomCard({ room, onOpenGallery, onCheckAvailability }) {
+  const [i, setI] = useState(0);
+  const n = room.images.length;
+  const next = () => setI((x) => (x + 1) % n);
+  const prev = () => setI((x) => (x - 1 + n) % n);
+  const swipe = useSwipe({ onNext: next, onPrev: prev, axis: 'x' });
+  const wa = whatsappUrl();
+  const category = categoryById(room.category);
+
+  return (
+    <motion.article variants={staggerChild} className="group flex flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-sm ring-1 ring-forest-900/5 transition-shadow duration-500 hover:shadow-2xl hover:shadow-forest-950/10">
+      <div className="relative aspect-[4/3] overflow-hidden bg-forest-100" {...swipe}>
+        <AnimatePresence initial={false} mode="popLayout">
+          <motion.button
+            key={room.images[i]}
+            type="button"
+            onClick={() => onOpenGallery(room, i)}
+            className="absolute inset-0 block h-full w-full cursor-zoom-in"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.5 }}
+            aria-label={`Open ${room.name} photos in full screen`}
+          >
+            <Picture name={room.images[i]} alt={`${room.name} – photo ${i + 1}`} sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw"
+              className="contents" imgClassName="h-full w-full object-cover transition-transform duration-[1.2s] ease-cinematic group-hover:scale-105" />
+          </motion.button>
+        </AnimatePresence>
+
+        <span className="pointer-events-none absolute top-4 right-4 rounded-full bg-black/40 p-2 text-white opacity-0 backdrop-blur transition group-hover:opacity-100">
+          <Expand className="h-4 w-4" />
+        </span>
+
+        {n > 1 && (
+          <>
+            <button onClick={prev} aria-label="Previous photo" className="absolute top-1/2 left-3 -translate-y-1/2 rounded-full bg-white/85 p-2 text-forest-900 opacity-0 shadow transition group-hover:opacity-100 focus:opacity-100">
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button onClick={next} aria-label="Next photo" className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full bg-white/85 p-2 text-forest-900 opacity-0 shadow transition group-hover:opacity-100 focus:opacity-100">
+              <ChevronRight className="h-4 w-4" />
+            </button>
+            <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
+              {room.images.map((img, j) => (
+                <button key={img} onClick={() => setI(j)} aria-label={`Photo ${j + 1}`}
+                  className={`h-1.5 rounded-full transition-all ${j === i ? 'w-5 bg-white' : 'w-1.5 bg-white/60'}`} />
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      <div className="flex flex-1 flex-col p-6 sm:p-7">
+        <h3 className="font-display text-2xl font-medium text-forest-950 sm:text-[1.7rem]">{room.name}</h3>
+        <p className="mt-1 text-sm">
+          {category ? (
+            <>
+              <span className="font-display text-2xl font-medium text-forest-800">{inr(category.perPerson)}</span>{' '}
+              <span className="text-charcoal/55">per person / night</span>
+            </>
+          ) : (
+            <span className="text-xs font-semibold uppercase tracking-wider text-forest-600">Price on request</span>
+          )}
+        </p>
+        {category && (
+          <p className="mt-1 text-xs font-medium text-forest-600">{mealsIncluded} included</p>
+        )}
+        <p className="mt-3 text-sm leading-relaxed text-charcoal/65">{room.summary}</p>
+
+        <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-charcoal/75">
+          {room.guests != null && (
+            <span className="flex items-center gap-2"><Users className="h-4 w-4 text-forest-600" /> Up to {room.guests} guests</span>
+          )}
+          {room.bed && <span className="flex items-center gap-2"><BedDouble className="h-4 w-4 text-forest-600" /> {room.bed}</span>}
+        </div>
+
+        {room.facilities?.length > 0 && (
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {room.facilities.map((f) => (
+              <li key={f} className="flex items-center gap-1.5 rounded-full bg-forest-50 px-3 py-1 text-xs text-forest-800">
+                <Check className="h-3 w-3" /> {f}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div className="mt-auto flex flex-wrap gap-2 pt-6">
+          <button onClick={() => onCheckAvailability(room)} className="btn-primary flex-1 px-4">
+            <CalendarCheck className="h-4 w-4" /> Check Availability
+          </button>
+          {wa && (
+            <button type="button" onClick={() => openAssistant({ categoryId: room.category })} className="btn-whatsapp px-4" aria-label={`Book ${room.name} on WhatsApp`}>
+              <WhatsAppIcon className="h-4 w-4" /> WhatsApp
+            </button>
+          )}
+        </div>
+      </div>
+    </motion.article>
+  );
+}

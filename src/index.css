@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+@theme {
+  --color-forest-50: #f2f7f3;
+  --color-forest-100: #e1ece4;
+  --color-forest-200: #c3d9ca;
+  --color-forest-300: #98bda4;
+  --color-forest-400: #6a9b7a;
+  --color-forest-500: #477d5b;
+  --color-forest-600: #336347;
+  --color-forest-700: #284f39;
+  --color-forest-800: #1b3a29;
+  --color-forest-900: #0f2a1d;
+  --color-forest-950: #081a11;
+  --color-charcoal: #1d211f;
+  --color-ivory: #f8f6f1;
+  --color-sun: #f5a524;
+
+  --font-display: "Cormorant Garamond", ui-serif, Georgia, serif;
+  --font-script: "Lobster Two", "Cormorant Garamond", cursive;
+  --font-condensed: "Oswald", "Arial Narrow", sans-serif;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+
+  --ease-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+  body {
+    @apply bg-ivory text-charcoal font-sans antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection { @apply bg-forest-700 text-white; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-forest-500; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+}
+
+@utility container-x { @apply mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12; }
+@utility section-y { @apply py-20 sm:py-28; }
+@utility eyebrow { @apply text-xs font-semibold uppercase tracking-[0.28em] text-forest-600; }
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold
+      transition-all duration-300 ease-cinematic disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+@utility btn-primary { @apply btn bg-forest-800 text-white hover:bg-forest-700 hover:shadow-lg hover:shadow-forest-900/20; }
+@utility btn-outline { @apply btn border border-forest-800/20 text-forest-900 hover:border-forest-800 hover:bg-forest-800 hover:text-white; }
+@utility btn-light { @apply btn bg-white/95 text-forest-900 hover:bg-white; }
+@utility btn-whatsapp { @apply btn bg-[#1f8a4c] text-white hover:bg-[#17703d]; }
+@utility field {
+    @apply w-full rounded-xl border border-forest-900/15 bg-white px-4 py-3 text-sm text-charcoal
+      placeholder:text-charcoal/40 transition focus:border-forest-600 focus:outline-none focus:ring-4 focus:ring-forest-600/10;
+  }
+@utility label { @apply mb-1.5 block text-xs font-semibold uppercase tracking-wider text-charcoal/60; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
