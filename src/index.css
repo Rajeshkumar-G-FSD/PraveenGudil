@@ -56,3 +56,32 @@
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
+
+/* ── Lazy-load image animations (see Picture.jsx) ──
+ * Blur-up once loaded; `reveal` images wipe up from the bottom when scrolled into view.
+ * The wipe uses a mask (not clip-path) so lazy loading / visibility detection still see the image. */
+img[data-lazy-img] {
+  transition: filter 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    mask-position 1.3s cubic-bezier(0.77, 0, 0.18, 1), -webkit-mask-position 1.3s cubic-bezier(0.77, 0, 0.18, 1);
+}
+img[data-lazy-img]:not([data-loaded]) {
+  filter: blur(14px) saturate(0.85);
+}
+img[data-reveal] {
+  -webkit-mask-image: linear-gradient(to top, #000 46%, transparent 54%);
+  mask-image: linear-gradient(to top, #000 46%, transparent 54%);
+  -webkit-mask-size: 100% 220%;
+  mask-size: 100% 220%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: 0 0%;
+  mask-position: 0 0%;
+}
+img[data-reveal][data-inview] {
+  -webkit-mask-position: 0 100%;
+  mask-position: 0 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  img[data-lazy-img] { transition: none; filter: none; }
+  img[data-reveal] { -webkit-mask-image: none; mask-image: none; }
+}

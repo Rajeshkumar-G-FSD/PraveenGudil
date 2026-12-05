@@ -3,9 +3,10 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { AlertCircle, Mail, MessageCircle, Minus, Phone, Plus, Send } from 'lucide-react';
 import Picture from './Picture.jsx';
 import Reveal from './Reveal.jsx';
+import { Fold, Heading, Subtitle } from './AnimatedText.jsx';
 import WhatsAppIcon from './WhatsAppIcon.jsx';
 import { addOns, contact, mealsIncluded, roomCategories } from '../data/siteConfig.js';
-import { telUrl, whatsappUrl } from '../data/helpers.js';
+import { NAME_ERROR, PHONE_DIGITS, PHONE_ERROR, PHONE_LETTERS_ERROR, PHONE_MAX_ERROR, TRANSIENT_WARNINGS, cleanName, cleanPhone, isValidName, isValidPhone, nameHasInvalid, telUrl, whatsappUrl } from '../data/helpers.js';
 import { PLANS, addOnUnit, buildBookingMessage, calcQuote, categoryForRoom, inr, nightsBetween, openAssistant, selectionGuests } from '../data/booking.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -50,7 +51,23 @@ export default function Booking({ selectedRoom }) {
   };
 
   const set = (k) => (e) => {
-    const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    let v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    // Name: letters only. Mobile: digits only, max 10. Blocked characters show a warning.
+    if (k === 'name' || k === 'mobile') {
+      let next, warning;
+      if (k === 'name') {
+        next = cleanName(v);
+        warning = nameHasInvalid(v) ? NAME_ERROR : undefined;
+      } else {
+        const typedExtra = v.replace(/\D/g, '').length > PHONE_DIGITS && form.mobile.length === PHONE_DIGITS;
+        next = typedExtra ? form.mobile : cleanPhone(v);
+        warning = /[^\d\s+()-]/.test(v) ? PHONE_LETTERS_ERROR : typedExtra ? PHONE_MAX_ERROR : undefined;
+      }
+      setForm((f) => ({ ...f, [k]: next }));
+      // keep a showing warning until it fades; replace any submit error
+      setErrors((er) => ({ ...er, [k]: warning ?? (TRANSIENT_WARNINGS.has(er[k]) ? er[k] : undefined) }));
+      return;
+    }
     setForm((f) => {
       const next = { ...f, [k]: v };
       if (k === 'checkIn' && (!f.checkOut || f.checkOut <= v)) next.checkOut = addDays(v, 1);
@@ -60,10 +77,24 @@ export default function Booking({ selectedRoom }) {
     setErrors((er) => ({ ...er, [k]: undefined }));
   };
 
+  // Typing warnings fade after 3 seconds
+  useEffect(() => {
+    const keys = ['name', 'mobile'].filter((k) => TRANSIENT_WARNINGS.has(errors[k]));
+    if (!keys.length) return undefined;
+    const t = setTimeout(() => setErrors((er) => {
+      const next = { ...er };
+      keys.forEach((k) => { if (TRANSIENT_WARNINGS.has(next[k])) next[k] = undefined; });
+      return next;
+    }), 3000);
+    return () => clearTimeout(t);
+  }, [errors.name, errors.mobile]);
+
   const validate = () => {
     const e = {};
     if (!form.name.trim()) e.name = 'Please enter your name';
-    if (!/^[+\d][\d\s-]{7,15}$/.test(form.mobile.trim())) e.mobile = 'Please enter a valid mobile number';
+    else if (!isValidName(form.name)) e.name = NAME_ERROR;
+    if (!form.mobile) e.mobile = 'Please enter your mobile number';
+    else if (!isValidPhone(form.mobile)) e.mobile = `${PHONE_ERROR} You entered ${form.mobile.length}.`;
     if (form.email && !/^\S+@\S+\.\S+$/.test(form.email)) e.email = 'Please enter a valid email';
     if (!form.checkIn) e.checkIn = stay ? 'Select a check-in date' : 'Select a trekking date';
     if (stay && !form.checkOut) e.checkOut = 'Select a check-out date';
@@ -99,7 +130,7 @@ export default function Booking({ selectedRoom }) {
     <div className={props.wrap ?? ''}>
       <label htmlFor={k} className="label">{label}</label>
       <input id={k} value={form[k]} onChange={set(k)} className={`field ${errors[k] ? 'border-red-400' : ''}`} aria-invalid={Boolean(errors[k])} {...props.input} />
-      {errors[k] && <p className="mt-1 text-xs text-red-600">{errors[k]}</p>}
+      {errors[k] && <p role="alert" className="mt-1 flex items-center gap-1 text-xs text-red-600"><AlertCircle className="h-3.5 w-3.5 shrink-0" />{errors[k]}</p>}
     </div>
   );
   return (
@@ -111,16 +142,12 @@ export default function Booking({ selectedRoom }) {
 
       <div className="container-x relative grid gap-12 lg:grid-cols-5 lg:gap-16">
         <div className="lg:col-span-2">
-          <Reveal><p className="eyebrow text-forest-300">Book your stay</p></Reveal>
-          <Reveal delay={0.08}>
-            <h2 className="mt-4 font-display text-4xl leading-[1.05] text-white sm:text-5xl lg:text-6xl">Plan your Nilgiris getaway</h2>
-          </Reveal>
-          <Reveal delay={0.16}>
-            <p className="mt-6 text-lg leading-relaxed text-white/70">
-              Choose your room and dates to see your price instantly. We'll prepare a WhatsApp message with all your
-              booking details, so you just tap send.
-            </p>
-          </Reveal>
+          <p className="eyebrow text-forest-300"><Fold text="Book your stay" /></p>
+          <Heading text="Plan your Nilgiris getaway" className="mt-4 font-display text-4xl leading-[1.05] text-white sm:text-5xl lg:text-6xl" />
+          <Subtitle
+            text="Choose your room and dates to see your price instantly. We'll prepare a WhatsApp message with all your booking details, so you just tap send."
+            className="mt-6 text-lg leading-relaxed text-white/70"
+          />
           <Reveal delay={0.24} className="mt-10 space-y-3">
             <button onClick={() => openAssistant()} className="flex w-full items-center gap-4 rounded-2xl border border-white/10 bg-white/5 p-4 text-left text-white transition hover:bg-white/10">
               <MessageCircle className="h-5 w-5 text-forest-300" />
@@ -157,8 +184,8 @@ export default function Booking({ selectedRoom }) {
             </fieldset>
 
             <div className="grid gap-5 sm:grid-cols-2">
-              {field('name', 'Guest name', { input: { autoComplete: 'name', placeholder: 'Your full name' } })}
-              {field('mobile', 'Mobile number', { input: { type: 'tel', autoComplete: 'tel', inputMode: 'tel', placeholder: '+91' } })}
+              {field('name', 'Guest name', { input: { autoComplete: 'name', placeholder: 'Your full name', maxLength: 60 } })}
+              {field('mobile', 'Mobile number', { input: { type: 'tel', autoComplete: 'tel-national', inputMode: 'numeric', pattern: '[0-9]{10}', placeholder: '10-digit mobile number' } })}
               {field('email', 'Email address', { wrap: 'sm:col-span-2', input: { type: 'email', autoComplete: 'email', placeholder: 'you@example.com (optional)' } })}
               {field('checkIn', stay ? 'Check-in date' : 'Trekking date', { wrap: stay ? '' : 'sm:col-span-2', input: { type: 'date', min: today() } })}
               {stay && field('checkOut', 'Check-out date', { input: { type: 'date', min: form.checkIn ? addDays(form.checkIn, 1) : today() } })}

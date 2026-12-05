@@ -2,6 +2,7 @@ import { Mail, MapPin, Phone } from 'lucide-react';
 import { NAV_ITEMS } from './Navbar.jsx';
 import Logo from './Logo.jsx';
 import { contact, coonoorDestinations, ootyDestinations, property } from '../data/siteConfig.js';
+import { Fold } from './AnimatedText.jsx';
 import { cottageDirectionsUrl, fullAddress, telUrl } from '../data/helpers.js';
 
 export default function Footer() {
@@ -11,19 +12,19 @@ export default function Footer() {
         <div className="grid gap-12 md:grid-cols-3">
           <div>
             <Logo size={96} className="mb-5" />
-            <p className="font-display text-3xl text-white">{property.name}</p>
-            <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.4em] text-forest-300">Cottage · Coonoor</p>
+            <p className="font-display text-3xl text-white"><Fold text={property.name} /></p>
+            <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.4em] text-forest-300"><Fold text="Cottage · Coonoor" /></p>
             <p className="mt-5 max-w-xs text-sm leading-relaxed">{property.tagline}. A peaceful base for exploring Coonoor, Ooty and the Nilgiris.</p>
           </div>
           <nav aria-label="Footer">
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-white">Explore</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-white"><Fold text="Explore" /></p>
             <ul className="mt-5 grid grid-cols-2 gap-2 text-sm">
               {NAV_ITEMS.map((n) => <li key={n.id}><a href={`#${n.id}`} className="transition hover:text-white">{n.label}</a></li>)}
               <li><a href="#booking" className="transition hover:text-white">Book Now</a></li>
             </ul>
           </nav>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-white">Contact</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-white"><Fold text="Contact" /></p>
             <ul className="mt-5 space-y-3 text-sm">
               <li><a href={cottageDirectionsUrl()} target="_blank" rel="noopener noreferrer" className="flex gap-3 leading-relaxed hover:text-white"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-forest-300" /> {fullAddress()}</a></li>
               {contact.phone && <li><a href={telUrl()} className="flex gap-3 hover:text-white"><Phone className="h-4 w-4 text-forest-300" /> {contact.phone}</a></li>}

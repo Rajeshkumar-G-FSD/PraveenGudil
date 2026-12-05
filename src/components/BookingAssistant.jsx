@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CalendarDays, CheckCheck, Minus, Plus, RotateCcw, SendHorizontal, X } from 'lucide-react';
+import { AlertCircle, CalendarDays, CheckCheck, Minus, Plus, RotateCcw, SendHorizontal, X } from 'lucide-react';
 import Picture from './Picture.jsx';
 import Logo from './Logo.jsx';
 import WhatsAppIcon from './WhatsAppIcon.jsx';
 import useKeyboard from '../hooks/useKeyboard.js';
 import { addOns, mealsIncluded, property, roomCategories } from '../data/siteConfig.js';
-import { telUrl, whatsappUrl } from '../data/helpers.js';
+import { NAME_ERROR, PHONE_DIGITS, PHONE_ERROR, PHONE_LETTERS_ERROR, PHONE_MAX_ERROR, TRANSIENT_WARNINGS, cleanName, cleanPhone, isValidName, isValidPhone, nameHasInvalid, telUrl, whatsappUrl } from '../data/helpers.js';
 import { PLANS, addOnUnit, buildBookingMessage, calcQuote, categoryById, describeSelection, fmtDate, inr, nightsBetween, selectionGuests } from '../data/booking.js';
 
 /*
@@ -24,7 +24,7 @@ let uid = 0;
 
 const EMPTY = { name: '', phone: '', selection: {}, plan: '', campfire: false, checkIn: '', checkOut: '', notes: '' };
 const MAX_GUESTS = 30;
-const TEXT_STEPS = { name: 'Type your name…', phone: 'Type your phone number…', notes: 'Type a message, or tap Skip…' };
+const TEXT_STEPS = { name: 'Type your name…', phone: 'Type your 10-digit mobile number…', notes: 'Type a message, or tap Skip…' };
 
 export default function BookingAssistant() {
   const [open, setOpen] = useState(false);
@@ -100,6 +100,13 @@ export default function BookingAssistant() {
 
   useEffect(() => { if (open && TEXT_STEPS[step]) setTimeout(() => inputRef.current?.focus(), 50); }, [step, open]);
 
+  // Typing warnings fade after 3 seconds
+  useEffect(() => {
+    if (!TRANSIENT_WARNINGS.has(error)) return undefined;
+    const t = setTimeout(() => setError((cur) => (TRANSIENT_WARNINGS.has(cur) ? '' : cur)), 3000);
+    return () => clearTimeout(t);
+  }, [error]);
+
   useKeyboard(useMemo(() => ({ Escape: () => setOpen(false) }), []), open);
 
   /* ── Step handlers ── */
@@ -108,13 +115,13 @@ export default function BookingAssistant() {
     const v = input.trim();
     if (step === 'name') {
       if (v.length < 2) return setError('Please enter your name.');
+      if (!isValidName(v)) return setError(NAME_ERROR);
       setData((d) => ({ ...d, name: v }));
       userSay(v);
       setInput(''); setError('');
       botSay([`Nice to meet you, ${v.split(' ')[0]}! 😊 What's your phone number? We'll use it to confirm your booking.`], 'phone');
     } else if (step === 'phone') {
-      const digits = v.replace(/\D/g, '');
-      if (digits.length < 10 || digits.length > 13) return setError('Please enter a valid 10-digit mobile number.');
+      if (!isValidPhone(v)) return setError(`${PHONE_ERROR} You entered ${v.length}.`);
       setData((d) => ({ ...d, phone: v }));
       userSay(v);
       setInput(''); setError('');
@@ -391,16 +398,28 @@ export default function BookingAssistant() {
 
             {/* Input bar */}
             <form onSubmit={submitText} className="border-t border-black/5 bg-[#f0f2f5] px-3 py-2.5">
-              {error && <p className="mb-1.5 px-2 text-xs text-red-600">{error}</p>}
+              {error && <p role="alert" className="mb-1.5 flex items-center gap-1 px-2 text-xs text-red-600"><AlertCircle className="h-3.5 w-3.5 shrink-0" />{error}</p>}
               <div className="flex items-center gap-2">
                 <input
                   ref={inputRef}
                   value={input}
-                  onChange={(e) => { setInput(e.target.value); setError(''); }}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    const keep = (w) => setError((cur) => w ?? (TRANSIENT_WARNINGS.has(cur) ? cur : ''));
+                    if (step === 'name') {
+                      setInput(cleanName(raw));
+                      keep(nameHasInvalid(raw) ? NAME_ERROR : undefined);
+                    } else if (step === 'phone') {
+                      const typedExtra = raw.replace(/\D/g, '').length > PHONE_DIGITS && input.length === PHONE_DIGITS;
+                      if (!typedExtra) setInput(cleanPhone(raw));
+                      keep(/[^\d\s+()-]/.test(raw) ? PHONE_LETTERS_ERROR : typedExtra ? PHONE_MAX_ERROR : undefined);
+                    } else { setInput(raw); setError(''); }
+                  }}
                   disabled={!TEXT_STEPS[step]}
                   type={step === 'phone' ? 'tel' : 'text'}
-                  inputMode={step === 'phone' ? 'tel' : 'text'}
-                  autoComplete={step === 'phone' ? 'tel' : step === 'name' ? 'name' : 'off'}
+                  inputMode={step === 'phone' ? 'numeric' : 'text'}
+                  maxLength={step === 'name' ? 60 : step === 'notes' ? 500 : undefined}
+                  autoComplete={step === 'phone' ? 'tel-national' : step === 'name' ? 'name' : 'off'}
                   placeholder={TEXT_STEPS[step] ?? (typing ? 'Assistant is typing…' : 'Choose an option above')}
                   aria-label="Message"
                   className="min-w-0 flex-1 rounded-full bg-white px-4 py-2.5 text-sm outline-none placeholder:text-charcoal/40 disabled:bg-white/60"

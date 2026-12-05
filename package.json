@@ -10,8 +10,11 @@
     "images": "node scripts/optimize-images.mjs"
   },
   "dependencies": {
+    "@gsap/react": "^2.1.2",
     "framer-motion": "^15.0.1",
+    "gsap": "^3.15.1",
     "lucide-react": "^1.88.0",
+    "motion": "^15.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

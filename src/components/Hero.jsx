@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import Picture from './Picture.jsx';
+import { Fold } from './AnimatedText.jsx';
 import useSwipe from '../hooks/useSwipe.js';
 import { heroSlides, property } from '../data/siteConfig.js';
 import { hasImage, imageUrl } from '../data/helpers.js';
@@ -25,6 +26,10 @@ const ringOffset = (i, active) => {
  * Index = distance from the active circle.
  */
 const ARC_X = [0, -34, -112, -190];
+
+/** clip-path circle: small (sitting in the active circle) or big enough to cover the hero. */
+const circle = (o, open) =>
+  o ? `circle(${open ? o.R : o.r0}px at ${o.x}px ${o.y}px)` : open ? 'circle(150% at 50% 50%)' : 'circle(0% at 50% 50%)';
 const ARC_Y = [0, 176, 330, 450];
 const ACTIVE_SIZE = 184;
 const SIZE = 138;
@@ -37,9 +42,32 @@ export default function Hero({ ready }) {
   const wheelRef = useRef(null);
   const wheelLock = useRef(0);
 
-  const go = useCallback((i) => setActive(((i % N) + N) % N), []);
-  const next = useCallback(() => setActive((a) => (a + 1) % N), []);
-  const prev = useCallback(() => setActive((a) => (a - 1 + N) % N), []);
+  /*
+   * "Full-size view": each new photo grows out of the active circle until it
+   * fills the screen. We measure where the circle sits (desktop wheel slot, or
+   * the mobile strip) right before switching.
+   */
+  const [reveal, setReveal] = useState(null);
+  const measureReveal = useCallback(() => {
+    const sec = sectionRef.current;
+    if (!sec) return;
+    const box = sec.getBoundingClientRect();
+    const spot = [...sec.querySelectorAll('[data-hero-active]')]
+      .map((el) => el.getBoundingClientRect())
+      .find((r) => r.width > 0);
+    const x = spot ? spot.left + spot.width / 2 - box.left : box.width / 2;
+    const y = spot ? spot.top + spot.height / 2 - box.top : box.height / 2;
+    const r0 = spot ? spot.width / 2 : 40;
+    const far = Math.max(Math.hypot(x, y), Math.hypot(box.width - x, y), Math.hypot(x, box.height - y), Math.hypot(box.width - x, box.height - y));
+    setReveal({ x, y, r0, R: far + 40 });
+  }, []);
+
+  const go = useCallback((i) => { measureReveal(); setActive(((i % N) + N) % N); }, [measureReveal]);
+  const next = useCallback(() => { measureReveal(); setActive((a) => (a + 1) % N); }, [measureReveal]);
+  const prev = useCallback(() => { measureReveal(); setActive((a) => (a - 1 + N) % N); }, [measureReveal]);
+
+  // Measure once on mount so the very first reveal (after the loader) starts in the circle too
+  useLayoutEffect(() => { measureReveal(); }, [measureReveal]);
 
   // Autoplay every 6 s; restarts after every manual change
   useEffect(() => {
@@ -92,16 +120,25 @@ export default function Hero({ ready }) {
         {property.fullName}, a family cottage in Coonoor near Coonoor Railway Station, The Nilgiris
       </h1>
 
-      {/* ── Full-screen background: crossfade + slow cinematic zoom ── */}
+      {/* ── Full-screen background: photo expands from the active circle to full size, then slow zoom ── */}
       <motion.div className="absolute inset-0" style={{ y: bgY }}>
         <AnimatePresence initial={false}>
           <motion.div
             key={slide.id}
-            className="absolute inset-0"
-            initial={{ opacity: 0, scale: reduce ? 1 : 1.12 }}
-            animate={{ opacity: 1, scale: reduce ? 1 : 1.02 }}
-            exit={{ opacity: 0 }}
-            transition={{ opacity: { duration: 1.4, ease: 'easeInOut' }, scale: { duration: 7.5, ease: 'linear' } }}
+            className="absolute inset-0 z-[1]"
+            initial={reduce ? { opacity: 0 } : { clipPath: circle(reveal, false), scale: 1.18 }}
+            animate={
+              reduce
+                ? { opacity: 1 }
+                : { clipPath: circle(reveal, ready), scale: ready ? 1.02 : 1.18 }
+            }
+            // old photo stays underneath until the new one has fully covered it
+            exit={{ zIndex: 0, opacity: 0, transition: { opacity: { duration: 0.01, delay: 1.35 }, zIndex: { duration: 0 } } }}
+            transition={{
+              clipPath: { duration: 1.3, ease: [0.65, 0, 0.35, 1] },
+              scale: { duration: 7.5, ease: [0.16, 1, 0.3, 1] },
+              opacity: { duration: 1 },
+            }}
           >
             <Picture
               name={slide.image}
@@ -150,6 +187,7 @@ export default function Hero({ ready }) {
               >
                 <motion.span
                   className="relative block"
+                  data-hero-active={isActive ? '' : undefined}
                   animate={{ width: size, height: size }}
                   transition={{ duration: 0.85, ease }}
                 >
@@ -176,8 +214,12 @@ export default function Hero({ ready }) {
                       isActive ? 'mr-9' : 'mr-5'
                     }`}
                   >
-                    <span className="font-script text-[1.7rem] leading-none text-white lg:text-[1.9rem]">{s.name}</span>
-                    <span className="mt-1.5 text-[15px] font-medium text-white/90">{s.type}</span>
+                    <span className="font-script text-[1.7rem] leading-none text-white lg:text-[1.9rem]">
+                      {isActive ? <Fold key={`n-${s.id}-${ready}`} text={s.name} trigger="mount" /> : s.name}
+                    </span>
+                    <span className="mt-1.5 text-[15px] font-medium text-white/90">
+                      {isActive ? <Fold key={`t-${s.id}-${ready}`} text={s.type} by="word" trigger="mount" /> : s.type}
+                    </span>
                   </span>
                 </motion.span>
               </motion.button>
@@ -226,14 +268,15 @@ export default function Hero({ ready }) {
             transition={{ duration: 0.5, ease }}
             aria-live="polite"
           >
-            <p className="font-script text-3xl text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.5)]">{slide.name}</p>
-            <p className="mt-1 text-sm text-white/85">{slide.type}</p>
+            <p className="font-script text-3xl text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.5)]"><Fold key={`m-${slide.id}-${ready}`} text={slide.name} trigger="mount" /></p>
+            <p className="mt-1 text-sm text-white/85"><Fold key={`mt-${slide.id}-${ready}`} text={slide.type} by="word" trigger="mount" /></p>
           </motion.div>
         </AnimatePresence>
         <div className="no-scrollbar flex items-center gap-3 overflow-x-auto pr-20 pl-5 pb-1">
           {slides.map((s, i) => (
             <button key={s.id} onClick={() => go(i)} aria-label={`Show ${s.name}`} className="shrink-0 p-1">
               <motion.span
+                data-hero-active={i === active ? '' : undefined}
                 className={`block overflow-hidden rounded-full ${
                   i === active ? 'ring-[5px] ring-white/40' : 'opacity-80 ring-1 ring-white/50'
                 }`}

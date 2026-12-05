@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { amenityIcons } from '../data/amenityIcons.js';
 import SectionHeading from './SectionHeading.jsx';
 import { staggerChild, staggerParent } from './Reveal.jsx';
+import { Fold } from './AnimatedText.jsx';
 import { amenities } from '../data/siteConfig.js';
 
 export default function Amenities() {
@@ -24,7 +25,7 @@ export default function Amenities() {
           variants={staggerParent}
           initial="hidden"
           whileInView="show"
-          viewport={{ once: true, margin: '-60px' }}
+          viewport={{ once: false, margin: '-60px' }}
         >
           {list.map((a) => {
             const Icon = amenityIcons[a.icon] ?? amenityIcons.Sparkles;
@@ -38,7 +39,7 @@ export default function Amenities() {
                 <span className="flex h-14 w-14 items-center justify-center rounded-full bg-forest-800 text-forest-100 transition group-hover:bg-forest-600">
                   <Icon className="h-6 w-6" strokeWidth={1.5} />
                 </span>
-                <span className="mt-4 text-sm font-medium text-white/90">{a.label}</span>
+                <span className="mt-4 text-sm font-medium text-white/90"><Fold text={a.label} /></span>
               </motion.li>
             );
           })}

@@ -13,6 +13,7 @@ import Location from '../components/Location.jsx';
 import Footer from '../components/Footer.jsx';
 import FloatingContact from '../components/FloatingContact.jsx';
 import BookingAssistant from '../components/BookingAssistant.jsx';
+import ScrollToTop from '../components/ScrollToTop.jsx';
 import { coonoorDestinations, ootyDestinations } from '../data/siteConfig.js';
 
 export default function Home() {
@@ -56,6 +57,7 @@ export default function Home() {
         <Location />
       </main>
       <Footer />
+      <ScrollToTop />
       <FloatingContact />
       <BookingAssistant />
     </>

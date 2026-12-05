@@ -1,10 +1,8 @@
 import { useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import DestinationCard from './DestinationCard.jsx';
 import DestinationModal from './DestinationModal.jsx';
 import SectionHeading from './SectionHeading.jsx';
-import { staggerParent } from './Reveal.jsx';
 
 // Aligns the first card with the page container (max-w-7xl) on wide screens
 const EDGE = 'max(var(--edge), calc((100vw - 80rem) / 2 + var(--edge)))';
@@ -31,19 +29,15 @@ export default function Destinations({ id, eyebrow, title, intro, items, region,
         </div>
       </div>
 
-      <motion.div
+      <div
         ref={track}
-        className="no-scrollbar flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth pb-4 [--edge:1.25rem] sm:[--edge:2rem] lg:[--edge:3rem]"
+        className="no-scrollbar flex snap-x snap-mandatory gap-5 overflow-x-auto overflow-y-hidden scroll-smooth pb-4 [--edge:1.25rem] sm:[--edge:2rem] lg:[--edge:3rem]"
         style={{ paddingInline: EDGE, scrollPaddingInline: EDGE }}
-        variants={staggerParent}
-        initial="hidden"
-        whileInView="show"
-        viewport={{ once: true, margin: '-60px' }}
       >
-        {items.map((dest) => (
-          <DestinationCard key={dest.id} dest={dest} region={region} dark={dark} onDetails={setSelected} />
+        {items.map((dest, index) => (
+          <DestinationCard key={dest.id} dest={dest} index={index} region={region} dark={dark} onDetails={setSelected} />
         ))}
-      </motion.div>
+      </div>
 
       <p className={`container-x mt-4 text-xs ${dark ? 'text-white/45' : 'text-charcoal/45'}`}>
         Distances are approximate driving distances from Praveen Gudil Cottage.

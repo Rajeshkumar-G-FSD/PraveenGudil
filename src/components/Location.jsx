@@ -1,13 +1,14 @@
 import { MapPin, Navigation, Phone, TrainFront } from 'lucide-react';
 import Reveal from './Reveal.jsx';
 import SectionHeading from './SectionHeading.jsx';
+import { Fold, Heading } from './AnimatedText.jsx';
 import { contact, coonoorDestinations, location, ootyDestinations, property } from '../data/siteConfig.js';
 import { cottageDirectionsUrl, directionsUrl, formatDistance, fullAddress, mapEmbedUrl, telUrl } from '../data/helpers.js';
 
 function NearbyList({ title, items, region }) {
   return (
     <div>
-      <h3 className="font-display text-2xl text-forest-950">{title}</h3>
+      <Heading as="h3" text={title} className="font-display text-2xl text-forest-950" />
       <ul className="mt-4 divide-y divide-forest-900/10">
         {items.map((d) => (
           <li key={d.id}>
@@ -50,7 +51,7 @@ export default function Location() {
           <Reveal delay={0.1} className="flex flex-col gap-5 lg:col-span-2">
             <div className="rounded-[2rem] bg-forest-900 p-7 text-white">
               <MapPin className="h-6 w-6 text-forest-300" />
-              <p className="mt-4 font-display text-2xl">{property.fullName}</p>
+              <p className="mt-4 font-display text-2xl"><Fold text={property.fullName} /></p>
               <address className="mt-2 text-sm leading-relaxed not-italic text-white/75">{fullAddress()}</address>
               {contact.phone && (
                 <a href={telUrl()} className="mt-4 flex items-center gap-2 text-white transition hover:text-forest-200">
@@ -74,8 +75,8 @@ export default function Location() {
                   <TrainFront className="h-6 w-6 text-forest-700" />
                 </span>
                 <div>
-                  <p className="font-display text-3xl text-forest-900">{formatDistance(station.distanceKm)}</p>
-                  <p className="text-sm text-charcoal/60">to {station.name}</p>
+                  <p className="font-display text-3xl text-forest-900"><Fold text={formatDistance(station.distanceKm)} /></p>
+                  <p className="text-sm text-charcoal/60"><Fold text={`to ${station.name}`} /></p>
                 </div>
               </div>
             )}

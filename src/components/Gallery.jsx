@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-mot
 import { ArrowLeft, ArrowRight, Images, Pause, Play } from 'lucide-react';
 import Picture from './Picture.jsx';
 import Lightbox from './Lightbox.jsx';
+import { Fold, Heading, Subtitle } from './AnimatedText.jsx';
 import useSwipe from '../hooks/useSwipe.js';
 import { galleryCollections } from '../data/siteConfig.js';
 import { hasImage } from '../data/helpers.js';
@@ -75,7 +76,7 @@ export default function Gallery() {
       <div className="container-x grid w-full items-center gap-12 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.25fr)] lg:gap-10">
         {/* ── Left: featured collection ── */}
         <div className="max-w-xl">
-          <p className="mb-6 text-xs font-semibold uppercase tracking-[0.35em] text-white/60">Gallery</p>
+          <p className="mb-6 text-xs font-semibold uppercase tracking-[0.35em] text-white/60"><Fold text="Gallery" /></p>
           <AnimatePresence mode="wait">
             <motion.div key={current.id} initial="hidden" animate="show" exit="exit">
               <motion.span
@@ -84,33 +85,14 @@ export default function Gallery() {
                 style={{ originX: 0 }}
                 transition={{ duration: 0.6, ease }}
               />
-              <motion.p
-                className="mt-6 text-xl font-light text-white/90 sm:text-2xl"
-                variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -10 } }}
-                transition={{ duration: 0.6, ease, delay: 0.05 }}
-              >
-                {current.location}
-              </motion.p>
-              <h2 className="mt-2 font-condensed text-[clamp(3.6rem,9vw,8rem)] leading-[0.9] font-semibold uppercase tracking-tight">
-                {current.name.split(' ').map((word, i) => (
-                  <span key={word + i} className="block overflow-hidden pb-1">
-                    <motion.span
-                      className="block"
-                      variants={{ hidden: { y: '105%' }, show: { y: 0 }, exit: { y: '-105%' } }}
-                      transition={{ duration: 0.8, ease, delay: 0.1 + i * 0.08 }}
-                    >
-                      {word}
-                    </motion.span>
-                  </span>
-                ))}
-              </h2>
-              <motion.p
-                className="mt-6 max-w-md text-sm leading-7 text-white/80"
-                variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 }, exit: { opacity: 0 } }}
-                transition={{ duration: 0.6, ease, delay: 0.25 }}
-              >
-                {current.description}
-              </motion.p>
+              <Subtitle key={`loc-${current.id}`} text={current.location} className="mt-6 text-xl font-light text-white/90 sm:text-2xl" />
+              <Heading
+                key={`title-${current.id}`}
+                text={current.name}
+                delay={45}
+                className="mt-2 block max-w-full font-condensed text-[clamp(3.6rem,9vw,8rem)] leading-[0.9] font-semibold uppercase tracking-tight"
+              />
+              <Subtitle key={`desc-${current.id}`} text={current.description} className="mt-6 max-w-md text-sm leading-7 text-white/80" />
             </motion.div>
           </AnimatePresence>
 

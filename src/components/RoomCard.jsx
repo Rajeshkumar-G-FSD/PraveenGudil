@@ -4,33 +4,52 @@ import { BedDouble, CalendarCheck, ChevronLeft, ChevronRight, Expand, Users, Che
 import Picture from './Picture.jsx';
 import WhatsAppIcon from './WhatsAppIcon.jsx';
 import useSwipe from '../hooks/useSwipe.js';
-import { staggerChild } from './Reveal.jsx';
 import { whatsappUrl } from '../data/helpers.js';
 import { categoryById, inr, openAssistant } from '../data/booking.js';
+import { Fold, Subtitle } from './AnimatedText.jsx';
 import { mealsIncluded } from '../data/siteConfig.js';
 
-export default function RoomCard({ room, onOpenGallery, onCheckAvailability }) {
-  const [i, setI] = useState(0);
+const ease = [0.22, 1, 0.36, 1];
+
+/** Photos slide in from the right on "next" and from the left on "previous". */
+const photoSlide = {
+  enter: (dir) => ({ x: dir >= 0 ? '100%' : '-100%' }),
+  center: { x: 0 },
+  exit: (dir) => ({ x: dir >= 0 ? '-100%' : '100%' }),
+};
+
+export default function RoomCard({ room, index = 0, onOpenGallery, onCheckAvailability }) {
+  const [[i, dir], setPhoto] = useState([0, 0]);
   const n = room.images.length;
-  const next = () => setI((x) => (x + 1) % n);
-  const prev = () => setI((x) => (x - 1 + n) % n);
+  const next = () => setPhoto(([x]) => [(x + 1) % n, 1]);
+  const prev = () => setPhoto(([x]) => [(x - 1 + n) % n, -1]);
+  const setI = (j) => setPhoto(([x]) => [j, j >= x ? 1 : -1]);
+  // Cards alternate: even ones slide in from the left, odd ones from the right
+  const fromLeft = index % 2 === 0;
   const swipe = useSwipe({ onNext: next, onPrev: prev, axis: 'x' });
   const wa = whatsappUrl();
   const category = categoryById(room.category);
 
   return (
-    <motion.article variants={staggerChild} className="group flex flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-sm ring-1 ring-forest-900/5 transition-shadow duration-500 hover:shadow-2xl hover:shadow-forest-950/10">
+    <motion.article
+      initial={{ opacity: 0, x: fromLeft ? -180 : 180, rotate: fromLeft ? -3 : 3 }}
+      whileInView={{ opacity: 1, x: 0, rotate: 0 }}
+      viewport={{ once: false, amount: 0.2 }}
+      transition={{ duration: 1.2, ease: [0.33, 1, 0.68, 1], delay: (index % 3) * 0.1 }}
+      className="group flex flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-sm ring-1 ring-forest-900/5 transition-shadow duration-500 hover:shadow-2xl hover:shadow-forest-950/10">
       <div className="relative aspect-[4/3] overflow-hidden bg-forest-100" {...swipe}>
-        <AnimatePresence initial={false} mode="popLayout">
+        <AnimatePresence initial={false} custom={dir}>
           <motion.button
             key={room.images[i]}
             type="button"
             onClick={() => onOpenGallery(room, i)}
             className="absolute inset-0 block h-full w-full cursor-zoom-in"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.5 }}
+            custom={dir}
+            variants={photoSlide}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ duration: 0.6, ease }}
             aria-label={`Open ${room.name} photos in full screen`}
           >
             <Picture name={room.images[i]} alt={`${room.name} – photo ${i + 1}`} sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw"
@@ -61,11 +80,11 @@ export default function RoomCard({ room, onOpenGallery, onCheckAvailability }) {
       </div>
 
       <div className="flex flex-1 flex-col p-6 sm:p-7">
-        <h3 className="font-display text-2xl font-medium text-forest-950 sm:text-[1.7rem]">{room.name}</h3>
+        <h3 className="font-display text-2xl font-medium text-forest-950 sm:text-[1.7rem]"><Fold text={room.name} /></h3>
         <p className="mt-1 text-sm">
           {category ? (
             <>
-              <span className="font-display text-2xl font-medium text-forest-800">{inr(category.perPerson)}</span>{' '}
+              <span className="font-display text-2xl font-medium text-forest-800"><Fold text={inr(category.perPerson)} /></span>{' '}
               <span className="text-charcoal/55">per person / night</span>
             </>
           ) : (
@@ -73,9 +92,9 @@ export default function RoomCard({ room, onOpenGallery, onCheckAvailability }) {
           )}
         </p>
         {category && (
-          <p className="mt-1 text-xs font-medium text-forest-600">{mealsIncluded} included</p>
+          <p className="mt-1 text-xs font-medium text-forest-600"><Fold text={`${mealsIncluded} included`} /></p>
         )}
-        <p className="mt-3 text-sm leading-relaxed text-charcoal/65">{room.summary}</p>
+        <Subtitle text={room.summary} className="mt-3 text-sm leading-relaxed text-charcoal/65" />
 
         <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-charcoal/75">
           {room.guests != null && (
