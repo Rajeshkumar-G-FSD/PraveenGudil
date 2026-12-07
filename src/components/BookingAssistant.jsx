@@ -1,29 +1,29 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlertCircle, CalendarDays, CheckCheck, Minus, Plus, RotateCcw, SendHorizontal, X } from 'lucide-react';
-import Picture from './Picture.jsx';
+import { AlertCircle, CheckCheck, Loader2, Minus, Plus, RotateCcw, SendHorizontal, X } from 'lucide-react';
 import Logo from './Logo.jsx';
 import WhatsAppIcon from './WhatsAppIcon.jsx';
 import useKeyboard from '../hooks/useKeyboard.js';
 import MealPicker from './MealPicker.jsx';
-import { addOns, property, roomCategories } from '../data/siteConfig.js';
+import RoomPicker from './RoomPicker.jsx';
+import AvailabilityCalendar from './AvailabilityCalendar.jsx';
+import { submitBooking } from '../lib/submitBooking.js';
+import { addOns, property } from '../data/siteConfig.js';
 import { NAME_ERROR, PHONE_DIGITS, PHONE_ERROR, PHONE_LETTERS_ERROR, PHONE_MAX_ERROR, TRANSIENT_WARNINGS, cleanName, cleanPhone, isValidName, isValidPhone, nameHasInvalid, telUrl, whatsappUrl } from '../data/helpers.js';
-import { PLANS, addOnUnit, buildBookingMessage, calcQuote, categoryById, describeMeals, describeSelection, fmtDate, inr, nightsBetween, selectionGuests } from '../data/booking.js';
+import { PLANS, addOnUnit, buildBookingMessage, calcQuote, categoryById, describeMeals, describeRooms, fmtDate, inr, nightsBetween } from '../data/booking.js';
 
 /*
  * Guided booking chat. Conversation steps:
- * name → phone → rooms (one or more categories, guests in each) → plan (room / trekking / both)
- * → campfire (if staying) → meals (if staying) → dates → notes (optional) → summary → send to WhatsApp
+ * name → phone → plan (room stay / room + trekking) → rooms (Terrace A, Luxury B…)
+ * → guests → campfire → meals → dates (availability calendar) → notes (optional) → summary → send to WhatsApp
  */
 
 const ease = [0.22, 1, 0.36, 1];
 const TYPING_MS = 650;
-const todayISO = () => new Date().toISOString().slice(0, 10);
-const addDays = (iso, d) => { const x = new Date(iso); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10); };
 const now = () => new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
 let uid = 0;
 
-const EMPTY = { name: '', phone: '', selection: {}, plan: '', campfire: false, meals: [], checkIn: '', checkOut: '', notes: '' };
+const EMPTY = { name: '', phone: '', rooms: [], guests: 2, plan: '', campfire: false, meals: [], checkIn: '', checkOut: '', notes: '' };
 const MAX_GUESTS = 30;
 const TEXT_STEPS = { name: 'Type your name…', phone: 'Type your 10-digit mobile number…', notes: 'Type a message, or tap Skip…' };
 
@@ -38,6 +38,7 @@ export default function BookingAssistant() {
   const [preselect, setPreselect] = useState(null);
   const [preselectApplied, setPreselectApplied] = useState(false);
   const [teaser, setTeaser] = useState(false);
+  const [sending, setSending] = useState(false);
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
   const timers = useRef([]);
@@ -126,47 +127,41 @@ export default function BookingAssistant() {
       setData((d) => ({ ...d, phone: v }));
       userSay(v);
       setInput(''); setError('');
-      const pre = categoryById(preselect);
-      if (pre && !preselectApplied) {
-        setData((d) => ({ ...d, selection: { [pre.id]: 2 } }));
-        setPreselectApplied(true);
-      }
       botSay([
-        'Thank you! Here are our rooms. Rates are per person per night (meals are extra; you can choose them in a moment). 🛏️',
-        'Choose one or more rooms and set the number of guests for each.',
-      ], 'room');
+        `Thank you! What would you like to book?${addOns.trekking.price ? ` Trekking is ${inr(addOns.trekking.price)} per person.` : ''}`,
+      ], 'plan');
     } else if (step === 'notes') {
       finishNotes(v);
     }
   };
 
-  const setRoomGuests = (catId, g) =>
-    setData((d) => {
-      const others = selectionGuests(d.selection) - (d.selection[catId] || 0);
-      const value = Math.max(0, Math.min(g, MAX_GUESTS - others));
-      const selection = { ...d.selection, [catId]: value };
-      if (!value) delete selection[catId];
-      return { ...d, selection };
-    });
-
-  const confirmRooms = () => {
-    const total = selectionGuests(data.selection);
-    if (!total) return setError('Please choose at least one room.');
-    setError('');
-    userSay(roomCategories
-      .filter((c) => data.selection[c.id] > 0)
-      .map((c) => `${c.name}: ${data.selection[c.id]} guest${data.selection[c.id] > 1 ? 's' : ''}`)
-      .join('\n'));
-    botSay([
-      `Great! That's ${total} guest${total > 1 ? 's' : ''} in total. What would you like to book?${addOns.trekking.price ? ` Trekking is ${inr(addOns.trekking.price)} per person.` : ''}`,
-    ], 'plan');
-  };
+  const setGuests = (g) => setData((d) => ({ ...d, guests: Math.max(1, Math.min(MAX_GUESTS, g)) }));
 
   const choosePlan = (plan) => {
-    setData((d) => ({ ...d, plan: plan.id, campfire: plan.id === 'trekking' ? false : d.campfire }));
+    setData((d) => ({ ...d, plan: plan.id, checkIn: '', checkOut: '' }));
     userSay(plan.label);
-    if (plan.id === 'trekking') botSay([`Trekking for ${selectionGuests(data.selection)} guests. Which date would you like to go? 🥾`], 'dates');
-    else botSay([`Would you like to add a campfire evening? 🔥 It's ${inr(addOns.campfire.price)} ${addOnUnit(addOns.campfire)}.`], 'campfire');
+    // Opened from a room card: start with the first room of that category selected
+    const pre = categoryById(preselect);
+    if (pre && !preselectApplied) {
+      setData((d) => ({ ...d, rooms: d.rooms.length ? d.rooms : [pre.units[0].id] }));
+      setPreselectApplied(true);
+    }
+    botSay([
+      'Here are our rooms. Prices are per room per night (meals are extra; you can choose them in a moment). 🛏️',
+      'Tap one or more rooms. Next you will see a calendar with the free dates.',
+    ], 'room');
+  };
+
+  const confirmRooms = () => {
+    if (!data.rooms.length) return setError('Please choose at least one room.');
+    setError('');
+    userSay(describeRooms(data.rooms));
+    botSay(['How many guests in total?'], 'guests');
+  };
+
+  const confirmGuests = () => {
+    userSay(`${data.guests} guest${data.guests > 1 ? 's' : ''}`);
+    botSay([`Would you like to add a campfire evening? 🔥 It's ${inr(addOns.campfire.price)} ${addOnUnit(addOns.campfire)}.`], 'campfire');
   };
 
   const chooseCampfire = (yes) => {
@@ -177,16 +172,15 @@ export default function BookingAssistant() {
 
   const confirmMeals = () => {
     userSay(describeMeals(data.meals) || 'No meals, thanks');
-    botSay(['Please choose your check-in and check-out dates.'], 'dates');
+    botSay([`Here are the free dates for ${describeRooms(data.rooms)} 📅 Green dates are available, grey dates are already booked. Tap your check-in date, then your check-out date.`], 'dates');
   };
 
   const confirmDates = () => {
-    const stay = data.plan !== 'trekking';
-    if (!data.checkIn) return setError(stay ? 'Please choose a check-in date.' : 'Please choose a date.');
-    if (stay && (!data.checkOut || data.checkOut <= data.checkIn)) return setError('Check-out must be after check-in.');
+    if (!data.checkIn) return setError('Please choose a check-in date.');
+    if (!data.checkOut || data.checkOut <= data.checkIn) return setError('Please tap your check-out date.');
     setError('');
     const n = nightsBetween(data.checkIn, data.checkOut);
-    userSay(stay ? `${fmtDate(data.checkIn)} → ${fmtDate(data.checkOut)} (${n} night${n > 1 ? 's' : ''})` : fmtDate(data.checkIn));
+    userSay(`${fmtDate(data.checkIn)} → ${fmtDate(data.checkOut)} (${n} night${n > 1 ? 's' : ''})`);
     botSay(['Almost done! Anything else we should know, like your arrival time or special requests? (optional)'], 'notes');
   };
 
@@ -197,20 +191,28 @@ export default function BookingAssistant() {
     botSay(["Here's your booking summary. Tap the button to send it to us on WhatsApp. ✅"], 'summary');
   };
 
-  const send = () => {
-    const url = whatsappUrl(buildBookingMessage({ ...data, guests: selectionGuests(data.selection) }));
-    if (url) window.open(url, '_blank', 'noopener,noreferrer');
+  const send = async () => {
+    if (sending) return;
+    const url = whatsappUrl(buildBookingMessage(data));
+    setSending(true);
+    const res = url
+      ? await submitBooking({ url, booking: { ...data, total: calcQuote({ ...data, nights: nightsBetween(data.checkIn, data.checkOut) }).total, source: 'assistant' } })
+      : { ok: true, saved: false };
+    setSending(false);
     userSay('Send on WhatsApp');
+    if (!res.ok) {
+      setData((d) => ({ ...d, checkOut: '' }));
+      return botSay([`Sorry! ${res.taken} was just booked by someone else. 😔 Please choose other dates.`], 'dates');
+    }
     botSay([
-      url
-        ? "Opening WhatsApp… just tap send there and we'll confirm availability shortly. Thank you! 🙏"
-        : 'WhatsApp is not available right now. Please call us to complete your booking.',
+      !url ? 'WhatsApp is not available right now. Please call us to complete your booking.'
+        : res.saved ? "Your dates are reserved ✅ Opening WhatsApp… just tap send there and we'll confirm your booking shortly. Thank you! 🙏"
+        : "Opening WhatsApp… just tap send there and we'll confirm availability shortly. Thank you! 🙏",
     ], 'done');
   };
 
   const nights = nightsBetween(data.checkIn, data.checkOut);
-  const totalGuests = selectionGuests(data.selection);
-  const quote = calcQuote({ ...data, guests: totalGuests, nights });
+  const quote = calcQuote({ ...data, nights });
   const wa = whatsappUrl();
 
   return (
@@ -261,7 +263,7 @@ export default function BookingAssistant() {
               aria-live="polite"
             >
               <p className="mx-auto mb-3 w-fit rounded-lg bg-[#fff5c4] px-3 py-1.5 text-center text-[11px] text-charcoal/70 shadow-sm">
-                Your details are only sent when you tap “Send on WhatsApp”.
+                Your details are only sent when you tap “Send on WhatsApp”. Your dates are then reserved for you.
               </p>
 
               {messages.map((m) => <Bubble key={m.id} msg={m} />)}
@@ -273,46 +275,25 @@ export default function BookingAssistant() {
                   <motion.div key={step} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="pt-1">
                     {step === 'room' && (
                       <div className="space-y-2">
-                        {roomCategories.map((c) => {
-                          const g = data.selection[c.id] || 0;
-                          const on = g > 0;
-                          return (
-                            <div key={c.id} className={`rounded-xl bg-white p-2 pr-3 shadow-sm transition ${on ? 'ring-2 ring-[#0b5c46]' : 'ring-1 ring-black/5'}`}>
-                              <div className="flex items-center gap-3">
-                                <span className="h-16 w-16 shrink-0 overflow-hidden rounded-lg">
-                                  <Picture name={c.image} alt="" sizes="80px" className="contents" imgClassName="h-full w-full object-cover" />
-                                </span>
-                                <span className="min-w-0 flex-1">
-                                  <span className="block text-sm font-semibold text-charcoal">{c.name}</span>
-                                  <span className="block truncate text-xs text-charcoal/55">{c.blurb}</span>
-                                  <span className="mt-1 block text-sm font-semibold text-[#0b5c46]">{inr(c.perPerson)} <span className="text-xs font-normal text-charcoal/55">/ person / night</span></span>
-                                </span>
-                                {!on && (
-                                  <button onClick={() => setRoomGuests(c.id, 2)} aria-label={`Add ${c.name}`}
-                                    className="rounded-full bg-[#0b5c46] px-3.5 py-1 text-xs font-semibold text-white hover:bg-[#094b39]">Add</button>
-                                )}
-                              </div>
-                              {on && (
-                                <div className="mt-2 flex items-center gap-2 border-t border-black/5 pt-2">
-                                  <span className="text-xs text-charcoal/60">Guests</span>
-                                  <button onClick={() => setRoomGuests(c.id, g - 1)} aria-label={`Fewer guests in ${c.name}`} className="ml-auto rounded-md bg-forest-50 p-1.5 text-[#0b5c46] hover:bg-forest-100"><Minus className="h-3.5 w-3.5" /></button>
-                                  <span className="w-6 text-center text-sm font-semibold tabular-nums">{g}</span>
-                                  <button onClick={() => setRoomGuests(c.id, g + 1)} aria-label={`More guests in ${c.name}`} className="rounded-md bg-forest-50 p-1.5 text-[#0b5c46] hover:bg-forest-100"><Plus className="h-3.5 w-3.5" /></button>
-                                  <span className="w-24 text-right text-xs font-medium text-charcoal/70 tabular-nums">{inr(c.perPerson * g)}/night</span>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
+                        <RoomPicker compact value={data.rooms} onChange={(update) => { setData((d) => ({ ...d, rooms: update(d.rooms) })); setError(''); }} />
                         <div className="flex items-center gap-3 rounded-xl bg-white p-2 pl-3 shadow-sm">
                           <span className="min-w-0 flex-1 text-xs text-charcoal/60">
-                            {totalGuests ? (
-                              <><span className="font-semibold text-charcoal">{totalGuests} guest{totalGuests > 1 ? 's' : ''}</span> · {inr(roomCategories.reduce((a, c) => a + c.perPerson * (data.selection[c.id] || 0), 0))} per night</>
-                            ) : 'Add one or more rooms'}
+                            {data.rooms.length
+                              ? <><span className="font-semibold text-charcoal">{data.rooms.length} room{data.rooms.length > 1 ? 's' : ''}</span> · {inr(calcQuote({ rooms: data.rooms, nights: 1 }).total)} per night</>
+                              : 'Tap one or more rooms'}
                           </span>
-                          <button onClick={confirmRooms} disabled={!totalGuests} className="rounded-lg bg-[#0b5c46] px-4 py-2 text-sm font-semibold text-white hover:bg-[#094b39] disabled:opacity-40">Continue</button>
+                          <button onClick={confirmRooms} disabled={!data.rooms.length} className="rounded-lg bg-[#0b5c46] px-4 py-2 text-sm font-semibold text-white hover:bg-[#094b39] disabled:opacity-40">Continue</button>
                         </div>
-                        <p className="px-1 text-[11px] text-charcoal/55">Rates are for the room only; meals are extra. Tap − to 0 to remove a room.</p>
+                      </div>
+                    )}
+
+                    {step === 'guests' && (
+                      <div className="flex items-center gap-3 rounded-xl bg-white p-2 pl-3 shadow-sm">
+                        <span className="text-xs text-charcoal/60">Guests</span>
+                        <button onClick={() => setGuests(data.guests - 1)} aria-label="Fewer guests" className="ml-auto rounded-md bg-forest-50 p-1.5 text-[#0b5c46] hover:bg-forest-100"><Minus className="h-3.5 w-3.5" /></button>
+                        <span className="w-6 text-center text-sm font-semibold tabular-nums">{data.guests}</span>
+                        <button onClick={() => setGuests(data.guests + 1)} aria-label="More guests" className="rounded-md bg-forest-50 p-1.5 text-[#0b5c46] hover:bg-forest-100"><Plus className="h-3.5 w-3.5" /></button>
+                        <button onClick={confirmGuests} className="rounded-lg bg-[#0b5c46] px-4 py-2 text-sm font-semibold text-white hover:bg-[#094b39]">Continue</button>
                       </div>
                     )}
 
@@ -342,17 +323,12 @@ export default function BookingAssistant() {
                     )}
 
                     {step === 'dates' && (
-                      <div className="space-y-2 rounded-xl bg-white p-3 shadow-sm">
-                        <div className={`grid gap-2 ${data.plan === 'trekking' ? '' : 'grid-cols-2'}`}>
-                          <DateField label={data.plan === 'trekking' ? 'Trekking date' : 'Check-in'} value={data.checkIn} min={todayISO()}
-                            onChange={(v) => setData((d) => ({ ...d, checkIn: v, checkOut: d.checkOut && d.checkOut > v ? d.checkOut : addDays(v, 1) }))} />
-                          {data.plan !== 'trekking' && (
-                            <DateField label="Check-out" value={data.checkOut} min={data.checkIn ? addDays(data.checkIn, 1) : addDays(todayISO(), 1)}
-                              onChange={(v) => setData((d) => ({ ...d, checkOut: v }))} />
-                          )}
-                        </div>
-                        {data.plan !== 'trekking' && nights > 0 && (
-                          <p className="text-xs text-charcoal/60">{nights} night{nights > 1 ? 's' : ''} · estimated {inr(quote.total)}</p>
+                      <div className="space-y-2">
+                        <AvailabilityCalendar compact rooms={data.rooms}
+                          checkIn={data.checkIn} checkOut={data.checkOut}
+                          onChange={({ checkIn, checkOut }) => { setData((d) => ({ ...d, checkIn, checkOut })); setError(''); }} />
+                        {nights > 0 && (
+                          <p className="px-1 text-xs text-charcoal/60">{fmtDate(data.checkIn)} → {fmtDate(data.checkOut)} · {nights} night{nights > 1 ? 's' : ''} · estimated {inr(quote.total)}</p>
                         )}
                         <button onClick={confirmDates} className="w-full rounded-lg bg-[#0b5c46] py-2.5 text-sm font-semibold text-white hover:bg-[#094b39]">Continue</button>
                       </div>
@@ -371,13 +347,11 @@ export default function BookingAssistant() {
                           <Row k="Name" v={data.name} />
                           <Row k="Phone" v={data.phone} />
                           <Row k="Package" v={PLANS.find((p) => p.id === data.plan)?.label} />
-                          {data.plan !== 'trekking' && <Row k="Rooms" v={describeSelection(data.selection)} />}
-                          <Row k="Guests" v={totalGuests} />
-                          {data.plan !== 'trekking'
-                            ? <Row k="Dates" v={`${fmtDate(data.checkIn)} → ${fmtDate(data.checkOut)} · ${nights}N`} />
-                            : <Row k="Trek date" v={fmtDate(data.checkIn)} />}
-                          {data.plan !== 'trekking' && <Row k="Campfire" v={data.campfire ? 'Yes' : 'No'} />}
-                          {data.plan !== 'trekking' && <Row k="Meals" v={describeMeals(data.meals) || 'None'} />}
+                          <Row k="Rooms" v={describeRooms(data.rooms)} />
+                          <Row k="Guests" v={data.guests} />
+                          <Row k="Dates" v={`${fmtDate(data.checkIn)} → ${fmtDate(data.checkOut)} · ${nights}N`} />
+                          <Row k="Campfire" v={data.campfire ? 'Yes' : 'No'} />
+                          <Row k="Meals" v={describeMeals(data.meals) || 'None'} />
                           {data.notes && <Row k="Notes" v={data.notes} />}
                         </dl>
                         <div className="border-t border-black/5 px-4 py-3 text-[13px]">
@@ -393,12 +367,12 @@ export default function BookingAssistant() {
                             </div>
                           )}
                           <p className="mt-1 text-[11px] text-charcoal/50">
-                            {data.plan !== 'trekking' ? 'Room only; meal charges are extra. ' : ''}Final price confirmed on WhatsApp.
+                            Room only; meal charges are extra. Final price confirmed on WhatsApp.
                           </p>
                         </div>
                         <div className="space-y-2 p-3 pt-0">
-                          <button onClick={send} className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1f8a4c] py-3 text-sm font-semibold text-white hover:bg-[#17703d]">
-                            <WhatsAppIcon className="h-5 w-5" /> Send on WhatsApp
+                          <button onClick={send} disabled={sending} className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1f8a4c] py-3 text-sm font-semibold text-white hover:bg-[#17703d] disabled:opacity-70">
+                            {sending ? <Loader2 className="h-5 w-5 animate-spin" /> : <WhatsAppIcon className="h-5 w-5" />} {sending ? 'Reserving your dates…' : 'Send on WhatsApp'}
                           </button>
                           <button onClick={start} className="w-full rounded-lg py-2 text-xs font-semibold text-charcoal/60 hover:text-charcoal">Start over</button>
                         </div>
@@ -504,18 +478,6 @@ function Chips({ options }) {
         </button>
       ))}
     </div>
-  );
-}
-
-function DateField({ label, value, min, onChange }) {
-  return (
-    <label className="block">
-      <span className="mb-1 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-charcoal/55">
-        <CalendarDays className="h-3 w-3" /> {label}
-      </span>
-      <input type="date" value={value} min={min} onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-lg border border-black/10 px-2.5 py-2 text-sm outline-none focus:border-[#0b5c46]" />
-    </label>
   );
 }
 

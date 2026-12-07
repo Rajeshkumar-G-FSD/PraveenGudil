@@ -30,3 +30,28 @@ Empty values (`''` / `null`) are hidden on the site automatically.
 - Destinations currently show scenic photos of the cottage surroundings. Add real photos
   of each attraction and set its `image` field.
 - Original PNGs are not copied into `dist/`. Only the optimized files are deployed.
+
+## Room availability (Firebase)
+
+Guests pick rooms (Terrace A, Luxury B, …) and then dates on a calendar. Free
+dates show a green dot; booked dates are grey and can't be chosen. When a guest
+taps **Send on WhatsApp**, the nights are reserved for those rooms in Firestore
+(project `praveenkudilcottagedb`) and the WhatsApp message opens.
+
+**One-time setup:** Firebase console → Firestore Database → **Rules** → paste
+the contents of [`firestore.rules`](firestore.rules) → **Publish**. Until then
+the calendar can't load availability (guests can still send WhatsApp enquiries).
+
+**Managing bookings** (Firebase console → Firestore Database → Data):
+
+- `bookings` — every enquiry with the guest's name, phone, rooms and dates.
+  Only visible to you in the console, never on the website.
+- `blockedDates` — one document per room per booked night, named like
+  `terrace-a_2026-12-24`.
+  - **Free a date** (cancelled or not confirmed): delete its document.
+  - **Block a date by hand** (phone or walk-in booking): add a document with
+    that id and the fields `roomId` (e.g. `terrace-a`) and `date`
+    (e.g. `2026-12-24`), both strings.
+
+Room ids and prices are in `src/data/siteConfig.js` (`roomCategories`). If you
+add a room, also add its id to `roomIds()` in `firestore.rules` and publish again.

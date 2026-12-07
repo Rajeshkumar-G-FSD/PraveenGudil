@@ -5,7 +5,7 @@ import Picture from './Picture.jsx';
 import WhatsAppIcon from './WhatsAppIcon.jsx';
 import useSwipe from '../hooks/useSwipe.js';
 import { whatsappUrl } from '../data/helpers.js';
-import { categoryById, inr, openAssistant } from '../data/booking.js';
+import { categoryById, fromPrice, inr, openAssistant } from '../data/booking.js';
 import { Fold, Subtitle } from './AnimatedText.jsx';
 
 const ease = [0.22, 1, 0.36, 1];
@@ -83,8 +83,9 @@ export default function RoomCard({ room, index = 0, onOpenGallery, onCheckAvaila
         <p className="mt-1 text-sm">
           {category ? (
             <>
-              <span className="font-display text-2xl font-medium text-forest-800"><Fold text={inr(category.perPerson)} /></span>{' '}
-              <span className="text-charcoal/55">per person / night</span>
+              {category.units.some((u) => u.price !== fromPrice(category)) && <span className="text-charcoal/55">from </span>}
+              <span className="font-display text-2xl font-medium text-forest-800"><Fold text={inr(fromPrice(category))} /></span>{' '}
+              <span className="text-charcoal/55">per room / night</span>
             </>
           ) : (
             <span className="text-xs font-semibold uppercase tracking-wider text-forest-600">Price on request</span>

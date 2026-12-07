@@ -31,9 +31,10 @@ function structuredData() {
           geo: { '@type': 'GeoCoordinates', latitude: location.lat, longitude: location.lng },
         }),
         ...(contact.phone && { telephone: contact.phone }),
-        ...(roomCategories.length && {
-          priceRange: `₹${Math.min(...roomCategories.map((c) => c.perPerson))}–₹${Math.max(...roomCategories.map((c) => c.perPerson))} per person per night (breakfast & dinner included)`,
-        }),
+        ...(roomCategories.length && (() => {
+          const prices = roomCategories.flatMap((c) => c.units.map((u) => u.price));
+          return { priceRange: `₹${Math.min(...prices)}–₹${Math.max(...prices)} per room per night` };
+        })()),
         ...(contact.email && { email: contact.email }),
       };
       return html.replace(

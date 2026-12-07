@@ -89,9 +89,12 @@ export const amenities = [
 ];
 
 /* ── Pricing ──────────────────────────────────────────────────────────────────
- *  Room rates are PER PERSON PER NIGHT. Meals are NOT included: guests tick the
- *  meals they want when booking (see `meals` below).
- *  Total stay = rate × guests × nights (for each room category chosen).
+ *  Room rates are PER ROOM PER NIGHT (owner's price list). Meals are NOT included:
+ *  guests tick the meals they want when booking (see `meals` below).
+ *  Total stay = sum of each chosen room's price × nights.
+ *  Each bookable room (`units`) has its own id: availability is stored per room
+ *  in Firebase (see src/lib/availability.js and firestore.rules). The ids are
+ *  saved in the database — do not rename them once bookings exist.
  *  Trekking: price: null → no charge is shown (owner's request).
  *  Campfire is one flat price for the group, once per booking.
  */
@@ -120,13 +123,20 @@ export const meals = [
 ];
 
 export const roomCategories = [
-  { id: 'glass-terrace', name: 'Glass Terrace', perPerson: 1500, image: 'praveengudil_bedroom_terrace_glass',
-    blurb: 'Glass-walled room with hill views' },
-  { id: 'luxury', name: 'Luxury', perPerson: 1200, image: 'praveengudil_couple_room_luxary',
-    blurb: 'Luxury couple & family rooms' },
-  { id: 'budget', name: "Budget / Bachelor's", perPerson: 800, image: 'praveengudil_bedroom_couples_budget',
-    blurb: "Budget couple, family & bachelor's rooms" },
+  { id: 'terrace', name: 'Terrace', image: 'praveengudil_bedroom_terrace_glass', blurb: 'Glass-walled terrace rooms with hill views',
+    units: [
+      { id: 'terrace-a', name: 'Terrace A', price: 3500 },
+      { id: 'terrace-b', name: 'Terrace B', price: 3000 },
+    ] },
+  { id: 'luxury', name: 'Luxury', image: 'praveengudil_couple_room_luxary', blurb: 'Luxury couple & family rooms',
+    units: ['A', 'B', 'C', 'D'].map((l) => ({ id: `luxury-${l.toLowerCase()}`, name: `Luxury ${l}`, price: 2500 })) },
+  { id: 'couple', name: 'Couple Rooms', image: 'praveengudil_bedroom_couples_budget', blurb: 'Comfortable rooms for couples',
+    units: ['A', 'B', 'C', 'D', 'E', 'F'].map((l) => ({ id: `couple-${l.toLowerCase()}`, name: `Couple ${l}`, price: 2500 })) },
 ];
+
+/** Every bookable room, flattened: { id, name, price, categoryId, categoryName } */
+export const bookableRooms = roomCategories.flatMap((c) =>
+  c.units.map((u) => ({ ...u, categoryId: c.id, categoryName: c.name })));
 
 export const addOns = {
   trekking: { name: 'Trekking', price: null, per: 'person' },
@@ -135,7 +145,7 @@ export const addOns = {
 };
 
 /* ── Rooms ────────────────────────────────────────────────────────────────────
- *  category: id from roomCategories above (sets the per-person price)
+ *  category: id from roomCategories above (sets the price shown), null → "Price on request"
  *  guests: number, or null → hidden
  */
 export const rooms = [
@@ -147,7 +157,7 @@ export const rooms = [
     guests: null,
     bed: 'Double bed',
     facilities: ['Hill views', 'Sitting area', 'Television'],
-    category: 'glass-terrace',
+    category: 'terrace',
   },
   {
     id: 'luxury-couple',
@@ -177,7 +187,7 @@ export const rooms = [
     guests: null,
     bed: 'Double bed',
     facilities: ['Attached bathroom', 'Hot water'],
-    category: 'budget',
+    category: 'couple',
   },
   {
     id: 'budget-family',
@@ -187,7 +197,7 @@ export const rooms = [
     guests: null,
     bed: 'Double bed + extra cot',
     facilities: ['Attached bathroom', 'Hot water'],
-    category: 'budget',
+    category: null, // TODO: not in the owner's latest price list
   },
   {
     id: 'bachelors',
@@ -197,7 +207,7 @@ export const rooms = [
     guests: null,
     bed: 'Double bed + single bed',
     facilities: ['Attached bathroom'],
-    category: 'budget',
+    category: null, // TODO: not in the owner's latest price list
   },
 ];
 
