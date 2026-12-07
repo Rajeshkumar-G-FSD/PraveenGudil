@@ -12,10 +12,20 @@ service cloud.firestore {
     }
     function isDate(s) { return s is string && s.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
     function shortText(s, max) { return s is string && s.size() <= max; }
+    // Admins: signed-in users whose UID has a document in /admins (added by the owner in the console)
+    function isAdmin() {
+      return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // List of admin users. Each admin may check their own entry; nobody can change it from the website.
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
 
     // One document per room per booked night: id "<roomId>_<YYYY-MM-DD>".
     // Public: read (to show the calendar) and create (to book a free night).
-    // Never changed or deleted from the website; the owner frees dates in the console.
+    // Never changed by guests; only admins can delete them (cancelling a booking).
     match /blockedDates/{id} {
       allow read: if true;
       allow create: if request.resource.data.keys().hasOnly(['roomId', 'date', 'bookingId', 'createdAt'])
@@ -24,11 +34,12 @@ service cloud.firestore {
         && id == request.resource.data.roomId + '_' + request.resource.data.date
         && shortText(request.resource.data.bookingId, 40)
         && request.resource.data.createdAt == request.time;
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if isAdmin(); // admin cancels a booking → its nights become free
     }
 
-    // Guest details of each booking enquiry. Write-only from the website:
-    // nobody can read them except the owner, in the Firebase console.
+    // Guest details of each booking enquiry. Write-only for guests; only admins
+    // (admin panel at /admin, or the owner in the console) can read them.
     match /bookings/{id} {
       allow create: if request.resource.data.keys().hasOnly([
             'name', 'phone', 'email', 'rooms', 'checkIn', 'checkOut', 'guests', 'plan',
@@ -43,7 +54,14 @@ service cloud.firestore {
         && shortText(request.resource.data.notes, 1000)
         && request.resource.data.status == 'pending'
         && request.resource.data.createdAt == request.time;
-      allow read, update, delete: if false;
+      allow read: if isAdmin();
+      // Admins may only change the status (confirm / cancel) and the cancel reason
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'cancelReason', 'cancelNote'])
+        && request.resource.data.status in ['pending', 'confirmed', 'cancelled']
+        && (!('cancelReason' in request.resource.data) || request.resource.data.cancelReason in ['no-show', 'guest-cancelled', 'other'])
+        && (!('cancelNote' in request.resource.data) || shortText(request.resource.data.cancelNote, 200));
+      allow delete: if false;
     }
   }
 }

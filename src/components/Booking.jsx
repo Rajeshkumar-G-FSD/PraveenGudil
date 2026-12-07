@@ -8,6 +8,7 @@ import WhatsAppIcon from './WhatsAppIcon.jsx';
 import MealPicker from './MealPicker.jsx';
 import AvailabilityCalendar from './AvailabilityCalendar.jsx';
 import RoomPicker from './RoomPicker.jsx';
+import TermsModal from './TermsModal.jsx';
 import { addOns, contact } from '../data/siteConfig.js';
 import { submitBooking } from '../lib/submitBooking.js';
 import { NAME_ERROR, PHONE_DIGITS, PHONE_ERROR, PHONE_LETTERS_ERROR, PHONE_MAX_ERROR, TRANSIENT_WARNINGS, cleanName, cleanPhone, isValidName, isValidPhone, nameHasInvalid, telUrl, whatsappUrl } from '../data/helpers.js';
@@ -25,6 +26,8 @@ export default function Booking({ selectedRoom }) {
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState(null);
   const [sending, setSending] = useState(false);
+  // Terms popup before sending: 'whatsapp' | 'email' | 'view' (read only) | null
+  const [terms, setTerms] = useState(null);
 
   // "Check Availability" on a room card selects the first room of that category
   useEffect(() => {
@@ -106,9 +109,21 @@ export default function Booking({ selectedRoom }) {
     campfire: form.campfire, meals: form.meals, notes: form.requests,
   });
 
-  const submitWhatsApp = async (e) => {
+  // Submit → check the form → show the terms; sending happens after "Agree"
+  const submitWhatsApp = (e) => {
     e.preventDefault();
     if (sending || !validate()) return;
+    setTerms('whatsapp');
+  };
+
+  const acceptTerms = () => {
+    const action = terms;
+    setTerms(null);
+    if (action === 'email') sendEmail();
+    else sendWhatsApp();
+  };
+
+  const sendWhatsApp = async () => {
     const url = whatsappUrl(message());
     if (url) {
       setSending(true);
@@ -284,18 +299,33 @@ export default function Booking({ selectedRoom }) {
               )}
             </AnimatePresence>
 
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+            <p className="mt-6 text-xs text-charcoal/60">
+              By sending, you agree to our{' '}
+              <button type="button" onClick={() => setTerms('view')} className="font-semibold text-forest-800 underline underline-offset-2 hover:text-forest-950">
+                Terms and Conditions
+              </button>{' '}
+              (40% advance to confirm · non-refundable · no cancellations).
+            </p>
+
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row">
               <button type="submit" disabled={sending} className="btn-whatsapp flex-1 py-3.5 disabled:opacity-70">
                 {sending ? <Loader2 className="h-5 w-5 animate-spin" /> : <WhatsAppIcon className="h-5 w-5" />}
                 {sending ? 'Reserving your dates…' : 'Send booking on WhatsApp'}
               </button>
               {contact.email && (
-                <button type="button" onClick={sendEmail} className="btn-outline py-3.5"><Send className="h-4 w-4" /> Email instead</button>
+                <button type="button" onClick={() => validate() && setTerms('email')} className="btn-outline py-3.5"><Send className="h-4 w-4" /> Email instead</button>
               )}
             </div>
             <p className="mt-4 text-center text-xs text-charcoal/50">This is an enquiry, not a confirmed booking. We'll reply with availability.</p>
           </form>
         </Reveal>
+        <TermsModal
+          open={terms != null}
+          onClose={() => setTerms(null)}
+          onAccept={terms === 'view' ? undefined : acceptTerms}
+          acceptLabel={terms === 'email' ? 'Agree & send by email' : 'Agree & send on WhatsApp'}
+          acceptIcon={terms === 'email' ? Mail : WhatsAppIcon}
+        />
       </div>
     </section>
   );

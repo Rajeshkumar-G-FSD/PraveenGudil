@@ -85,3 +85,14 @@ img[data-reveal][data-inview] {
   img[data-lazy-img] { transition: none; filter: none; }
   img[data-reveal] { -webkit-mask-image: none; mask-image: none; }
 }
+
+/* /gallery sphere: on narrow screens the "open" arrow would sit under the
+   floating call/WhatsApp buttons (bottom-right), so move it to the top-right. */
+.gallery-sphere .infinite-menu__info[data-layout='stacked'] .infinite-menu__action {
+  top: 20px;
+  bottom: auto;
+}
+.gallery-sphere .infinite-menu__info[data-layout='stacked'] .infinite-menu__title,
+.gallery-sphere .infinite-menu__info[data-layout='stacked'] .infinite-menu__description {
+  right: 20px;
+}

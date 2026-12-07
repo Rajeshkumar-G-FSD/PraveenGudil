@@ -56,7 +56,7 @@ export const location = {
 /* ── SEO ──────────────────────────────────────────────────────────────────── */
 export const seo = {
   /** TODO: replace with the live domain (also update public/sitemap.xml & robots.txt) */
-  siteUrl: 'https://www.example.com',
+  siteUrl: 'https://praveenkudilcottage.com',
   title: 'Praveen Kudil Cottage | Family Cottage & Homestay in Coonoor, Nilgiris',
   description:
     'Praveen Kudil Cottage – a peaceful family cottage in Coonoor, just 900 m from Coonoor Railway Station. Tea-estate views, comfortable rooms and easy access to Coonoor and Ooty sightseeing.',
@@ -106,6 +106,21 @@ export const amenities = [
  *  A meal with several menus (e.g. Lunch) lists each as { title, items }.
  */
 export const mealsNote = 'Menu items change based on the date of your stay.';
+
+/** Booking terms, as given by the owner. Guests must accept them before sending a booking. */
+export const terms = {
+  title: 'Terms and Conditions',
+  intro: 'As per the booking policy of Praveen Kudil, please note the following terms and conditions:',
+  items: [
+    { title: 'Booking Advance', text: '40% of the total room booking amount must be paid in advance to confirm the booking. The remaining 60% must be paid at the time of check-in.' },
+    { title: 'Music', text: 'Music is allowed only until 10:00 PM (strictly).' },
+    { title: 'Campfire', text: 'Campfire facilities are available at an additional cost.' },
+    { title: 'Cancellation', text: 'No cancellations are allowed.' },
+    { title: 'Advance Refund', text: 'The advance payment is non-refundable.' },
+    { title: 'ID Proof', text: 'All guests must carry valid ID proof and present it at the time of check-in.' },
+  ],
+  closing: 'Thank you for choosing Praveen Kudil. We look forward to hosting you!',
+};
 export const meals = [
   { id: 'breakfast', name: 'Breakfast', icon: 'Coffee', menus: [
     { items: ['Poori & Masala', 'Ulundhu Vadai', 'Boiled Egg', 'Dosai with Chutney & Sambar', 'Tea & Coffee'] },

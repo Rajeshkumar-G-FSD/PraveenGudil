@@ -8,6 +8,7 @@ import MealPicker from './MealPicker.jsx';
 import RoomPicker from './RoomPicker.jsx';
 import AvailabilityCalendar from './AvailabilityCalendar.jsx';
 import { submitBooking } from '../lib/submitBooking.js';
+import TermsModal from './TermsModal.jsx';
 import { addOns, property } from '../data/siteConfig.js';
 import { NAME_ERROR, PHONE_DIGITS, PHONE_ERROR, PHONE_LETTERS_ERROR, PHONE_MAX_ERROR, TRANSIENT_WARNINGS, cleanName, cleanPhone, isValidName, isValidPhone, nameHasInvalid, telUrl, whatsappUrl } from '../data/helpers.js';
 import { PLANS, addOnUnit, buildBookingMessage, calcQuote, categoryById, describeMeals, describeRooms, fmtDate, inr, nightsBetween } from '../data/booking.js';
@@ -39,6 +40,7 @@ export default function BookingAssistant() {
   const [preselectApplied, setPreselectApplied] = useState(false);
   const [teaser, setTeaser] = useState(false);
   const [sending, setSending] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
   const timers = useRef([]);
@@ -191,7 +193,9 @@ export default function BookingAssistant() {
     botSay(["Here's your booking summary. Tap the button to send it to us on WhatsApp. ✅"], 'summary');
   };
 
+  // "Send on WhatsApp" → terms popup → send after the guest agrees
   const send = async () => {
+    setTermsOpen(false);
     if (sending) return;
     const url = whatsappUrl(buildBookingMessage(data));
     setSending(true);
@@ -371,7 +375,10 @@ export default function BookingAssistant() {
                           </p>
                         </div>
                         <div className="space-y-2 p-3 pt-0">
-                          <button onClick={send} disabled={sending} className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1f8a4c] py-3 text-sm font-semibold text-white hover:bg-[#17703d] disabled:opacity-70">
+                          <p className="px-1 text-center text-[11px] text-charcoal/55">
+                            40% advance to confirm · non-refundable · no cancellations
+                          </p>
+                          <button onClick={() => setTermsOpen(true)} disabled={sending} className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1f8a4c] py-3 text-sm font-semibold text-white hover:bg-[#17703d] disabled:opacity-70">
                             {sending ? <Loader2 className="h-5 w-5 animate-spin" /> : <WhatsAppIcon className="h-5 w-5" />} {sending ? 'Reserving your dates…' : 'Send on WhatsApp'}
                           </button>
                           <button onClick={start} className="w-full rounded-lg py-2 text-xs font-semibold text-charcoal/60 hover:text-charcoal">Start over</button>
@@ -432,6 +439,7 @@ export default function BookingAssistant() {
           </motion.section>
         )}
       </AnimatePresence>
+      <TermsModal open={termsOpen} onClose={() => setTermsOpen(false)} onAccept={send} />
     </>
   );
 }

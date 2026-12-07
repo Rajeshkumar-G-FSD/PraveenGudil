@@ -1,11 +1,14 @@
-import { Mail, MapPin, Phone } from 'lucide-react';
-import { NAV_ITEMS } from './Navbar.jsx';
+import { useState } from 'react';
+import { LockKeyhole, Mail, MapPin, Phone, ScrollText } from 'lucide-react';
+import { NAV_ITEMS, linkFor } from './Navbar.jsx';
 import Logo from './Logo.jsx';
+import TermsModal from './TermsModal.jsx';
 import { contact, coonoorDestinations, ootyDestinations, property } from '../data/siteConfig.js';
 import { Fold } from './AnimatedText.jsx';
 import { cottageDirectionsUrl, fullAddress, telUrl } from '../data/helpers.js';
 
-export default function Footer() {
+export default function Footer({ page = 'home' }) {
+  const [termsOpen, setTermsOpen] = useState(false);
   return (
     <footer className="bg-forest-950 pt-20 pb-10 text-white/70">
       <div className="container-x">
@@ -19,8 +22,8 @@ export default function Footer() {
           <nav aria-label="Footer">
             <p className="text-xs font-semibold uppercase tracking-[0.3em] text-white"><Fold text="Explore" /></p>
             <ul className="mt-5 grid grid-cols-2 gap-2 text-sm">
-              {NAV_ITEMS.map((n) => <li key={n.id}><a href={`#${n.id}`} className="transition hover:text-white">{n.label}</a></li>)}
-              <li><a href="#booking" className="transition hover:text-white">Book Now</a></li>
+              {NAV_ITEMS.map((n) => <li key={n.id}><a href={linkFor(page, n.id)} className="transition hover:text-white">{n.label}</a></li>)}
+              <li><a href={linkFor(page, 'booking')} className="transition hover:text-white">Book Now</a></li>
             </ul>
           </nav>
           <div>
@@ -51,9 +54,18 @@ export default function Footer() {
         </details>
         <div className="mt-8 flex flex-col justify-between gap-3 border-t border-white/10 pt-8 text-xs sm:flex-row">
           <p>© {new Date().getFullYear()} {property.fullName}. All rights reserved.</p>
-          <p>Coonoor · The Nilgiris · Tamil Nadu</p>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <p>Coonoor · The Nilgiris · Tamil Nadu</p>
+            <button type="button" onClick={() => setTermsOpen(true)} className="inline-flex items-center gap-1.5 text-white/60 transition hover:text-white">
+              <ScrollText className="h-3.5 w-3.5" /> Terms & Conditions
+            </button>
+            <a href={`${import.meta.env.BASE_URL}admin`} rel="nofollow" className="inline-flex items-center gap-1.5 text-white/60 transition hover:text-white">
+              <LockKeyhole className="h-3.5 w-3.5" /> Admin login
+            </a>
+          </div>
         </div>
       </div>
+      <TermsModal open={termsOpen} onClose={() => setTermsOpen(false)} />
     </footer>
   );
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Images, Pause, Play } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Images, Pause, Play } from 'lucide-react';
 import Picture from './Picture.jsx';
 import Lightbox from './Lightbox.jsx';
 import { Fold, Heading, Subtitle } from './AnimatedText.jsx';
@@ -114,6 +114,12 @@ export default function Gallery() {
               Explore {current.name}
               <span className="text-white/60">({current.images.length})</span>
             </button>
+            <a
+              href={`${import.meta.env.BASE_URL}gallery`}
+              className="hidden h-12 items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.15em] text-white/80 underline-offset-4 transition hover:text-white hover:underline sm:flex"
+            >
+              View all photos <ArrowUpRight className="h-4 w-4" />
+            </a>
           </div>
         </div>
 

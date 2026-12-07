@@ -1,5 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /admin
 
-# TODO: replace example.com with the live domain
-Sitemap: https://www.example.com/sitemap.xml
+Sitemap: https://praveenkudilcottage.com/sitemap.xml

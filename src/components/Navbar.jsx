@@ -18,11 +18,19 @@ export const NAV_ITEMS = [
   { id: 'contact', label: 'Contact' },
 ];
 const IDS = [...NAV_ITEMS.map((n) => n.id), 'booking'];
+const BASE = import.meta.env.BASE_URL;
 
-export default function Navbar() {
+/**
+ * page: 'home' (links scroll to sections) or 'gallery' (the /gallery page:
+ * links go back to the home page sections, "Gallery" stays on /gallery).
+ */
+export const linkFor = (page, id) => (page === 'home' ? `#${id}` : id === 'gallery' ? `${BASE}gallery` : `${BASE}#${id}`);
+
+export default function Navbar({ page = 'home' }) {
   const scrolled = useScrolled(60);
   const [open, setOpen] = useState(false);
-  const active = useActiveSection(IDS);
+  const spied = useActiveSection(IDS);
+  const active = page === 'home' ? spied : 'gallery';
   useLockBody(open);
 
   return (
@@ -36,7 +44,7 @@ export default function Navbar() {
         }`}
       >
         <nav className="container-x flex items-center justify-between gap-6" aria-label="Main">
-          <a href="#home" className="group flex items-center gap-3 text-white" aria-label={`${property.name} home`}>
+          <a href={linkFor(page, 'home')} className="group flex items-center gap-3 text-white" aria-label={`${property.name} home`}>
             <Logo size={52} alt="" className={`shadow-lg shadow-black/25 transition-all duration-500 group-hover:scale-105 ${scrolled ? '!h-11 !w-11' : ''}`} />
             <span className="flex flex-col leading-none">
               <span className="font-display text-[1.6rem] font-semibold tracking-wide sm:text-[1.75rem]">{property.name}</span>
@@ -48,7 +56,7 @@ export default function Navbar() {
             {NAV_ITEMS.map((item) => (
               <li key={item.id}>
                 <a
-                  href={`#${item.id}`}
+                  href={linkFor(page, item.id)}
                   className={`relative rounded-full px-3 py-2 text-[13px] font-medium tracking-wide transition-colors ${
                     active === item.id ? 'text-white' : 'text-white/70 hover:text-white'
                   }`}
@@ -63,7 +71,7 @@ export default function Navbar() {
           </ul>
 
           <div className="flex items-center gap-3">
-            <a href="#booking" className="btn hidden bg-white px-5 py-2.5 text-forest-900 hover:bg-forest-100 sm:inline-flex">
+            <a href={linkFor(page, 'booking')} className="btn hidden bg-white px-5 py-2.5 text-forest-900 hover:bg-forest-100 sm:inline-flex">
               Book Now
             </a>
             <button
@@ -101,7 +109,7 @@ export default function Navbar() {
               {[...NAV_ITEMS, { id: 'booking', label: 'Book Now' }].map((item) => (
                 <motion.li key={item.id} variants={{ hidden: { opacity: 0, x: 30 }, show: { opacity: 1, x: 0 } }}>
                   <a
-                    href={`#${item.id}`}
+                    href={linkFor(page, item.id)}
                     onClick={() => setOpen(false)}
                     className={`block border-b border-white/10 py-4 font-display text-3xl transition ${
                       active === item.id ? 'text-white' : 'text-white/60 hover:text-white'

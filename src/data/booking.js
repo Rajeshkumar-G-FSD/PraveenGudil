@@ -97,6 +97,7 @@ export function buildBookingMessage(d) {
     rows.push(BLANK, `*Estimated total: ${inr(quote.total)}*`, ...quote.lines.map((l) => `• ${l.label}: ${l.detail} = ${inr(l.amount)}`));
     rows.push('_Estimate only. Please confirm the booking and the final price._');
   }
+  rows.push(BLANK, '✅ I have read and agree to the Terms and Conditions.');
   // Drop empty optional fields; keep intentional blank lines
   return rows.filter((r) => typeof r === 'string' && r !== '').map((r) => (r === BLANK ? '' : r)).join('\n');
 }
