@@ -78,7 +78,7 @@ export const amenities = [
   { label: 'Garden', icon: 'Flower2', confirmed: true, note: 'seen in photos' },
   { label: 'Outdoor gathering area', icon: 'Tent', confirmed: true, note: 'seen in photos' },
   { label: 'Attached bathrooms', icon: 'Bath', confirmed: true, note: 'seen in photos' },
-  { label: 'Breakfast & dinner included', icon: 'Utensils', confirmed: true, note: 'owner pricing' },
+  { label: 'Breakfast, Lunch, Evening Snacks and Dinner available', icon: 'Utensils', confirmed: true, note: 'owner menu' },
   { label: 'Campfire', icon: 'Flame', confirmed: true, note: 'owner pricing (add-on)' },
   { label: 'Guided trekking', icon: 'Footprints', confirmed: true, note: 'owner pricing (add-on)' },
   // ↓ Not yet confirmed — set to true once the owner confirms
@@ -89,11 +89,35 @@ export const amenities = [
 ];
 
 /* ── Pricing ──────────────────────────────────────────────────────────────────
- *  Room rates are PER PERSON PER NIGHT and include breakfast & dinner.
+ *  Room rates are PER PERSON PER NIGHT. Meals are NOT included: guests tick the
+ *  meals they want when booking (see `meals` below).
  *  Total stay = rate × guests × nights (for each room category chosen).
- *  Trekking is per person; campfire is one flat price for the group. Both once per booking.
+ *  Trekking: price: null → no charge is shown (owner's request).
+ *  Campfire is one flat price for the group, once per booking.
  */
-export const mealsIncluded = 'Breakfast & dinner';
+
+/* ── Meals ────────────────────────────────────────────────────────────────────
+ *  Optional meals guests can tick when booking. Not complimentary, and not
+ *  priced on the site: the cottage confirms meal charges on WhatsApp.
+ *  `menu` is a sample from the owner; dishes change based on the date.
+ *  A meal with several menus (e.g. Lunch) lists each as { title, items }.
+ */
+export const mealsNote = 'Menu items change based on the date of your stay.';
+export const meals = [
+  { id: 'breakfast', name: 'Breakfast', icon: 'Coffee', menus: [
+    { items: ['Poori & Masala', 'Ulundhu Vadai', 'Boiled Egg', 'Dosai with Chutney & Sambar', 'Tea & Coffee'] },
+  ] },
+  { id: 'lunch', name: 'Lunch', icon: 'Soup', menus: [
+    { title: 'Day 1', items: ['Chicken Biryani', 'Chilli Chicken', 'Veg Biryani', 'Chilli Gobi', 'White Rice', 'Rasam', 'Raita', 'Ice Cream'] },
+    { title: 'Day 2', items: ['Mushroom Biryani', 'Chilli Chicken', 'White Rice', 'Chilli Gobi', 'Rasam', 'Curd', 'Raita', 'Ice Cream'] },
+  ] },
+  { id: 'snacks', name: 'Evening Snacks', icon: 'CupSoda', menus: [
+    { items: ['Onion Pakoda', 'Masala Tea', 'Coffee'] },
+  ] },
+  { id: 'dinner', name: 'Dinner', icon: 'UtensilsCrossed', menus: [
+    { items: ['Chapathi with Boneless Chicken Gravy', 'Veg Fried Rice', 'Paneer Butter Masala', 'Chilli Chicken', 'Gulab Jamun'] },
+  ] },
+];
 
 export const roomCategories = [
   { id: 'glass-terrace', name: 'Glass Terrace', perPerson: 1500, image: 'praveengudil_bedroom_terrace_glass',
@@ -105,7 +129,7 @@ export const roomCategories = [
 ];
 
 export const addOns = {
-  trekking: { name: 'Trekking', price: 999, per: 'person' },
+  trekking: { name: 'Trekking', price: null, per: 'person' },
   // Flat price for the whole booking, whatever the group size
   campfire: { name: 'Campfire', price: 999, per: 'group' },
 };
@@ -179,9 +203,12 @@ export const rooms = [
 
 /* ── Destinations ─────────────────────────────────────────────────────────────
  *  distanceKm: approximate driving distance from the cottage, null → hidden.
- *              Coonoor Railway Station (0.9 km) is the owner's figure. The others
+ *              Coonoor Railway Station (0.9 km) is the owner's figure. Tiger Hill
+ *              Cemetery (0.3 km) is a straight-line figure: the map has no road to
+ *              it, so road routing is unreliable there — confirm with the owner. The others
  *              were calculated from the cottage's map location (11.33914, 76.80535)
  *              with OpenStreetMap + OSRM routing (Dec 2026).
+ *  mapsQuery:  optional name for Google Maps directions (defaults to `name`).
  *  image:      a photo of the actual place (file name in public/images/original).
  *              null → a scenic photo of the cottage surroundings is shown instead.
  *  credit:     photographer + licence. The photos come from Wikimedia Commons
@@ -215,6 +242,12 @@ export const coonoorDestinations = [
   { id: 'wellington', name: 'Wellington', type: 'Hill-station surroundings', distanceKm: 4.3, image: 'dest-wellington',
     credit: { author: 'RealinRear', license: 'CC BY-SA 4.0', source: 'https://commons.wikimedia.org/wiki/File:Wellington_Railway_Station_Nilgiris.jpg' },
     description: 'A neat, green cantonment town next to Coonoor, known for its colonial-era buildings and tree-lined roads.' },
+  // TODO: no free photo of the museum was found — add one (image: 'dest-mrc-museum') when available
+  { id: 'mrc-museum', name: 'MRC Museum', type: 'Madras Regiment museum, Wellington', distanceKm: 6.7, mapsQuery: 'Madras Regimental Centre Museum, Wellington', image: null,
+    description: 'The museum of the Madras Regimental Centre in Wellington, displaying the history, uniforms, weapons and battle honours of one of the oldest regiments of the Indian Army.' },
+  { id: 'tiger-hill-cemetery', name: 'Tiger Hill Cemetery', type: 'Colonial-era cemetery', distanceKm: 0.3, image: 'dest-tiger-hill-cemetery',
+    credit: { author: 'PJeganathan', license: 'CC BY-SA 4.0', source: 'https://commons.wikimedia.org/wiki/File:Charles_McFarlane_Inglis_Tombstone_at_Tiger%27s_Hill_cemetery_Coonoor_20220130_152305.jpg' },
+    description: 'A quiet, tree-shaded British-era cemetery on Tiger Hill, with old stone crosses and headstones dating back to the 1800s.' },
 ];
 
 export const ootyDestinations = [
@@ -254,6 +287,9 @@ export const ootyDestinations = [
   { id: 'mudumalai', name: 'Mudumalai Wildlife Sanctuary', type: 'Wildlife sanctuary', distanceKm: 85, image: 'dest-mudumalai',
     credit: { author: 'moorthygounder', license: 'CC BY 2.0', source: 'https://commons.wikimedia.org/wiki/File:Mudumalai_forest_elephant.jpg' },
     description: 'Forests at the foot of the Nilgiris, home to elephants, deer, gaur and tigers — explore on a guided safari.' },
+  { id: 'karnataka-siri-garden', name: 'Karnataka Park', type: 'Karnataka Siri Horticulture Garden', distanceKm: 23, mapsQuery: 'Karnataka Siri Horticulture Garden, Ooty', image: 'dest-karnataka-siri-garden',
+    credit: { author: 'Vinayaraj', license: 'CC BY-SA 4.0', source: 'https://commons.wikimedia.org/wiki/File:Views_inside_Karnataka_Siri_Horticulture_Garden_Ooty_(10).jpg' },
+    description: 'A landscaped garden in Ooty run by the Karnataka government, with sweeping lawns, a hedge maze, flower beds and a glasshouse.' },
 ];
 
 /**

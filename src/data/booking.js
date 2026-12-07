@@ -2,7 +2,7 @@
  * Price calculation and WhatsApp message building, shared by the booking
  * form and the booking assistant chat so both always agree.
  */
-import { addOns, mealsIncluded, property, roomCategories, rooms } from './siteConfig.js';
+import { addOns, meals, property, roomCategories, rooms } from './siteConfig.js';
 
 export const PLANS = [
   { id: 'room', label: 'Room stay' },
@@ -60,7 +60,8 @@ export function calcQuote({ selection = {}, guests = 0, nights = 0, plan = 'room
       }
     }
   }
-  if (plan !== 'room' && people > 0) {
+  // Trekking only adds a line when it has a price (price: null → no charge shown)
+  if (plan !== 'room' && people > 0 && addOns.trekking.price) {
     lines.push({ label: addOns.trekking.name, detail: `${inr(addOns.trekking.price)} × ${plural(people, 'guest')}`, amount: addOns.trekking.price * people });
   }
   if (campfire && hasStay && stayGuests > 0) {
@@ -73,6 +74,9 @@ export function calcQuote({ selection = {}, guests = 0, nights = 0, plan = 'room
   }
   return { lines, total: lines.reduce((sum, l) => sum + l.amount, 0), guests: people };
 }
+
+/** Names of the ticked meals, in menu order: "Breakfast, Dinner". */
+export const describeMeals = (ids = []) => meals.filter((m) => ids.includes(m.id)).map((m) => m.name).join(', ');
 
 /** "Glass Terrace × 2 guests, Luxury × 3 guests" */
 export const describeSelection = (selection = {}) =>
@@ -103,7 +107,7 @@ export function buildBookingMessage(d) {
     hasStay && d.checkOut && `*Check-out:* ${fmtDate(d.checkOut)}${nights ? ` (${plural(nights, 'night')})` : ''}`,
     !hasStay && d.checkIn && `*Trekking date:* ${fmtDate(d.checkIn)}`,
     hasStay && `*Campfire:* ${d.campfire ? 'Yes' : 'No'}`,
-    hasStay && `*Meals:* ${mealsIncluded} included`,
+    hasStay && `*Meals:* ${describeMeals(d.meals) ? `${describeMeals(d.meals)} (charged separately)` : 'None'}`,
     d.notes && `*Notes:* ${d.notes}`,
   ];
   if (quote.total > 0) {

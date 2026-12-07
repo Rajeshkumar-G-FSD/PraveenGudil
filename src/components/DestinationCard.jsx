@@ -48,7 +48,7 @@ export default function DestinationCard({ dest, index = 0, region, onDetails, da
             className={`btn flex-1 px-4 py-2.5 ${dark ? 'bg-white text-forest-900 hover:bg-forest-100' : 'bg-forest-800 text-white hover:bg-forest-700'}`}>
             View Details <ArrowUpRight className="h-4 w-4" />
           </button>
-          <a href={directionsUrl(dest.name, region)} target="_blank" rel="noopener noreferrer"
+          <a href={directionsUrl(dest.mapsQuery ?? dest.name, region)} target="_blank" rel="noopener noreferrer"
             className={`btn px-4 py-2.5 ${dark ? 'border border-white/20 text-white hover:bg-white/10' : 'border border-forest-900/15 text-forest-900 hover:bg-forest-50'}`}
             aria-label={`Google Maps directions to ${dest.name}`}>
             <Navigation className="h-4 w-4" /> Directions

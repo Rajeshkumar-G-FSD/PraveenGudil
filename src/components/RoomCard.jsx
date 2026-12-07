@@ -7,7 +7,6 @@ import useSwipe from '../hooks/useSwipe.js';
 import { whatsappUrl } from '../data/helpers.js';
 import { categoryById, inr, openAssistant } from '../data/booking.js';
 import { Fold, Subtitle } from './AnimatedText.jsx';
-import { mealsIncluded } from '../data/siteConfig.js';
 
 const ease = [0.22, 1, 0.36, 1];
 
@@ -92,7 +91,7 @@ export default function RoomCard({ room, index = 0, onOpenGallery, onCheckAvaila
           )}
         </p>
         {category && (
-          <p className="mt-1 text-xs font-medium text-forest-600"><Fold text={`${mealsIncluded} included`} /></p>
+          <p className="mt-1 text-xs font-medium text-forest-600"><Fold text="Room only · meals available on request" /></p>
         )}
         <Subtitle text={room.summary} className="mt-3 text-sm leading-relaxed text-charcoal/65" />
 

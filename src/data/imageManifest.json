@@ -69,6 +69,16 @@
     ],
     "lqip": "data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAABQBACdASoYABIAPu1kqU2ppaOiMAgBMB2JZQDE2A0Kqo3nr019i1LPcUdAAP7vxrilNIaSSYUCyT6k9Jc/K3bpR71pU5rXJU6RYobrrvBX+qephuTuprtrf8qnoOU3KL2dZdAuJVJqGLPhq0nMA7vgAAA="
   },
+  "dest-karnataka-siri-garden": {
+    "width": 1920,
+    "height": 1440,
+    "widths": [
+      480,
+      960,
+      1600
+    ],
+    "lqip": "data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAACQBACdASoYABIAPu1opk2ppiMiMBgMATAdiUAVgAIfA83g0GrUZyqgf4Ky8kAA/sUuSdPgihJ6KpAxGzyWNYOhb2LlStqRyyY4CxJWgM5+mGcTrzp6mTltDfbNHvbcgUyIAAAA"
+  },
   "dest-ketti-valley": {
     "width": 1920,
     "height": 1200,
@@ -178,6 +188,16 @@
       1600
     ],
     "lqip": "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAAAQBACdASoYAA4APu1kqU2ppaQiMAgBMB2JZAC1GoADUDo9s7ZRLU0D0AD87404ViejOTR9XM+VttLVojPRzk1schY8gVnv5A7uL/PY0+sYatqpw1SuU6kJKJuLhn/jhRNp4yD8feMd58XWgAA="
+  },
+  "dest-tiger-hill-cemetery": {
+    "width": 1920,
+    "height": 866,
+    "widths": [
+      480,
+      960,
+      1600
+    ],
+    "lqip": "data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAADQAwCdASoYAAsAPu1iqU2ppaOiMAgBMB2JQBdgBH9vzQowVGz8OwAA/tquvucwhUgrTB4dY5DSNSyYLb/4xZI/5P/KLKTawf2WFcJHgAA="
   },
   "dest-wellington": {
     "width": 1920,

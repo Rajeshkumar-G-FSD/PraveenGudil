@@ -4,7 +4,8 @@ import Lightbox from './Lightbox.jsx';
 import SectionHeading from './SectionHeading.jsx';
 import { Flame, Footprints, Utensils } from 'lucide-react';
 import Reveal from './Reveal.jsx';
-import { addOns, mealsIncluded, rooms } from '../data/siteConfig.js';
+import MealMenu from './MealMenu.jsx';
+import { addOns, rooms } from '../data/siteConfig.js';
 import { Fold } from './AnimatedText.jsx';
 import { inr, openAssistant } from '../data/booking.js';
 
@@ -35,11 +36,11 @@ export default function Rooms({ onSelectRoom }) {
         <Reveal className="mt-12 grid gap-4 rounded-[1.75rem] bg-forest-900 p-6 text-white sm:grid-cols-3 sm:p-8">
           <div className="flex items-center gap-4">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-forest-700"><Utensils className="h-5 w-5" /></span>
-            <div><p className="font-semibold"><Fold text={`${mealsIncluded} included`} /></p><p className="text-sm text-white/65">With every room, per person per night</p></div>
+            <div><p className="font-semibold"><Fold text="Breakfast, Lunch, Snacks & Dinner" /></p><p className="text-sm text-white/65">Available on request, not included in the room rate</p></div>
           </div>
           <div className="flex items-center gap-4">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-forest-700"><Footprints className="h-5 w-5" /></span>
-            <div><p className="font-semibold"><Fold text={`Trekking · ${inr(addOns.trekking.price)}`} /></p><p className="text-sm text-white/65">Per {addOns.trekking.per}</p></div>
+            <div><p className="font-semibold"><Fold text={addOns.trekking.price ? `Trekking · ${inr(addOns.trekking.price)}` : 'Guided trekking'} /></p><p className="text-sm text-white/65">{addOns.trekking.price ? `Per ${addOns.trekking.per}` : 'Tea-estate trails around Coonoor'}</p></div>
           </div>
           <div className="flex items-center gap-4">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-forest-700"><Flame className="h-5 w-5" /></span>
@@ -49,6 +50,8 @@ export default function Rooms({ onSelectRoom }) {
             Get an instant price on WhatsApp
           </button>
         </Reveal>
+
+        <MealMenu />
       </div>
 
       <Lightbox

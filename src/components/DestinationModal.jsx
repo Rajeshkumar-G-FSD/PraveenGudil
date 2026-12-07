@@ -58,7 +58,7 @@ export default function DestinationModal({ dest, region, onClose }) {
                     <MapPin className="h-4 w-4" /> {distance} from Praveen Kudil Cottage
                   </span>
                 )}
-                <a href={directionsUrl(dest.name, region)} target="_blank" rel="noopener noreferrer" className="btn-primary">
+                <a href={directionsUrl(dest.mapsQuery ?? dest.name, region)} target="_blank" rel="noopener noreferrer" className="btn-primary">
                   <Navigation className="h-4 w-4" /> Get directions on Google Maps
                 </a>
                 <a href="#booking" onClick={onClose} className="btn-outline">Plan your stay</a>

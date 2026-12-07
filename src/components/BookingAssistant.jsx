@@ -5,14 +5,15 @@ import Picture from './Picture.jsx';
 import Logo from './Logo.jsx';
 import WhatsAppIcon from './WhatsAppIcon.jsx';
 import useKeyboard from '../hooks/useKeyboard.js';
-import { addOns, mealsIncluded, property, roomCategories } from '../data/siteConfig.js';
+import MealPicker from './MealPicker.jsx';
+import { addOns, property, roomCategories } from '../data/siteConfig.js';
 import { NAME_ERROR, PHONE_DIGITS, PHONE_ERROR, PHONE_LETTERS_ERROR, PHONE_MAX_ERROR, TRANSIENT_WARNINGS, cleanName, cleanPhone, isValidName, isValidPhone, nameHasInvalid, telUrl, whatsappUrl } from '../data/helpers.js';
-import { PLANS, addOnUnit, buildBookingMessage, calcQuote, categoryById, describeSelection, fmtDate, inr, nightsBetween, selectionGuests } from '../data/booking.js';
+import { PLANS, addOnUnit, buildBookingMessage, calcQuote, categoryById, describeMeals, describeSelection, fmtDate, inr, nightsBetween, selectionGuests } from '../data/booking.js';
 
 /*
  * Guided booking chat. Conversation steps:
  * name → phone → rooms (one or more categories, guests in each) → plan (room / trekking / both)
- * → campfire (if staying) → dates → notes (optional) → summary → send to WhatsApp
+ * → campfire (if staying) → meals (if staying) → dates → notes (optional) → summary → send to WhatsApp
  */
 
 const ease = [0.22, 1, 0.36, 1];
@@ -22,7 +23,7 @@ const addDays = (iso, d) => { const x = new Date(iso); x.setDate(x.getDate() + d
 const now = () => new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
 let uid = 0;
 
-const EMPTY = { name: '', phone: '', selection: {}, plan: '', campfire: false, checkIn: '', checkOut: '', notes: '' };
+const EMPTY = { name: '', phone: '', selection: {}, plan: '', campfire: false, meals: [], checkIn: '', checkOut: '', notes: '' };
 const MAX_GUESTS = 30;
 const TEXT_STEPS = { name: 'Type your name…', phone: 'Type your 10-digit mobile number…', notes: 'Type a message, or tap Skip…' };
 
@@ -131,7 +132,7 @@ export default function BookingAssistant() {
         setPreselectApplied(true);
       }
       botSay([
-        `Thank you! Here are our rooms. Rates are per person per night and include ${mealsIncluded.toLowerCase()}. 🍽️`,
+        'Thank you! Here are our rooms. Rates are per person per night (meals are extra; you can choose them in a moment). 🛏️',
         'Choose one or more rooms and set the number of guests for each.',
       ], 'room');
     } else if (step === 'notes') {
@@ -157,7 +158,7 @@ export default function BookingAssistant() {
       .map((c) => `${c.name}: ${data.selection[c.id]} guest${data.selection[c.id] > 1 ? 's' : ''}`)
       .join('\n'));
     botSay([
-      `Great! That's ${total} guest${total > 1 ? 's' : ''} in total. What would you like to book? Trekking is ${inr(addOns.trekking.price)} per person.`,
+      `Great! That's ${total} guest${total > 1 ? 's' : ''} in total. What would you like to book?${addOns.trekking.price ? ` Trekking is ${inr(addOns.trekking.price)} per person.` : ''}`,
     ], 'plan');
   };
 
@@ -171,6 +172,11 @@ export default function BookingAssistant() {
   const chooseCampfire = (yes) => {
     setData((d) => ({ ...d, campfire: yes }));
     userSay(yes ? 'Yes, add a campfire' : 'No, thanks');
+    botSay(['Which meals would you like? 🍽️ Meals are not included in the room rate. Tick any you want (the menu changes based on the date).'], 'meals');
+  };
+
+  const confirmMeals = () => {
+    userSay(describeMeals(data.meals) || 'No meals, thanks');
     botSay(['Please choose your check-in and check-out dates.'], 'dates');
   };
 
@@ -306,7 +312,7 @@ export default function BookingAssistant() {
                           </span>
                           <button onClick={confirmRooms} disabled={!totalGuests} className="rounded-lg bg-[#0b5c46] px-4 py-2 text-sm font-semibold text-white hover:bg-[#094b39] disabled:opacity-40">Continue</button>
                         </div>
-                        <p className="px-1 text-[11px] text-charcoal/55">All rates include {mealsIncluded.toLowerCase()}. Tap − to 0 to remove a room.</p>
+                        <p className="px-1 text-[11px] text-charcoal/55">Rates are for the room only; meals are extra. Tap − to 0 to remove a room.</p>
                       </div>
                     )}
 
@@ -314,7 +320,7 @@ export default function BookingAssistant() {
                       <Chips options={PLANS.map((p) => ({
                         key: p.id,
                         label: p.label,
-                        hint: p.id === 'room' ? null : `+${inr(addOns.trekking.price)}/person`,
+                        hint: p.id === 'room' || !addOns.trekking.price ? null : `+${inr(addOns.trekking.price)}/person`,
                         onClick: () => choosePlan(p),
                       }))} />
                     )}
@@ -324,6 +330,15 @@ export default function BookingAssistant() {
                         { key: 'y', label: 'Yes, add a campfire', hint: `+${inr(addOns.campfire.price)} ${addOnUnit(addOns.campfire)}`, onClick: () => chooseCampfire(true) },
                         { key: 'n', label: 'No, thanks', onClick: () => chooseCampfire(false) },
                       ]} />
+                    )}
+
+                    {step === 'meals' && (
+                      <div className="space-y-2 rounded-xl bg-white/70 p-2 shadow-sm">
+                        <MealPicker compact value={data.meals} onChange={(meals) => setData((d) => ({ ...d, meals }))} />
+                        <button onClick={confirmMeals} className="w-full rounded-lg bg-[#0b5c46] py-2.5 text-sm font-semibold text-white hover:bg-[#094b39]">
+                          {data.meals.length ? 'Continue' : 'Skip meals'}
+                        </button>
+                      </div>
                     )}
 
                     {step === 'dates' && (
@@ -362,6 +377,7 @@ export default function BookingAssistant() {
                             ? <Row k="Dates" v={`${fmtDate(data.checkIn)} → ${fmtDate(data.checkOut)} · ${nights}N`} />
                             : <Row k="Trek date" v={fmtDate(data.checkIn)} />}
                           {data.plan !== 'trekking' && <Row k="Campfire" v={data.campfire ? 'Yes' : 'No'} />}
+                          {data.plan !== 'trekking' && <Row k="Meals" v={describeMeals(data.meals) || 'None'} />}
                           {data.notes && <Row k="Notes" v={data.notes} />}
                         </dl>
                         <div className="border-t border-black/5 px-4 py-3 text-[13px]">
@@ -371,10 +387,14 @@ export default function BookingAssistant() {
                               <span className="font-medium tabular-nums">{inr(l.amount)}</span>
                             </div>
                           ))}
-                          <div className="mt-2 flex justify-between border-t border-dashed border-black/10 pt-2 text-[15px] font-bold text-[#0b5c46]">
-                            <span>Estimated total</span><span className="tabular-nums">{inr(quote.total)}</span>
-                          </div>
-                          {data.plan !== 'trekking' && <p className="mt-1 text-[11px] text-charcoal/50">Includes {mealsIncluded.toLowerCase()}. Final price confirmed on WhatsApp.</p>}
+                          {quote.total > 0 && (
+                            <div className="mt-2 flex justify-between border-t border-dashed border-black/10 pt-2 text-[15px] font-bold text-[#0b5c46]">
+                              <span>Estimated total</span><span className="tabular-nums">{inr(quote.total)}</span>
+                            </div>
+                          )}
+                          <p className="mt-1 text-[11px] text-charcoal/50">
+                            {data.plan !== 'trekking' ? 'Room only; meal charges are extra. ' : ''}Final price confirmed on WhatsApp.
+                          </p>
                         </div>
                         <div className="space-y-2 p-3 pt-0">
                           <button onClick={send} className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1f8a4c] py-3 text-sm font-semibold text-white hover:bg-[#17703d]">

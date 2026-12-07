@@ -5,7 +5,8 @@ import Picture from './Picture.jsx';
 import Reveal from './Reveal.jsx';
 import { Fold, Heading, Subtitle } from './AnimatedText.jsx';
 import WhatsAppIcon from './WhatsAppIcon.jsx';
-import { addOns, contact, mealsIncluded, roomCategories } from '../data/siteConfig.js';
+import MealPicker from './MealPicker.jsx';
+import { addOns, contact, roomCategories } from '../data/siteConfig.js';
 import { NAME_ERROR, PHONE_DIGITS, PHONE_ERROR, PHONE_LETTERS_ERROR, PHONE_MAX_ERROR, TRANSIENT_WARNINGS, cleanName, cleanPhone, isValidName, isValidPhone, nameHasInvalid, telUrl, whatsappUrl } from '../data/helpers.js';
 import { PLANS, addOnUnit, buildBookingMessage, calcQuote, categoryForRoom, inr, nightsBetween, openAssistant, selectionGuests } from '../data/booking.js';
 
@@ -15,7 +16,7 @@ const addDays = (iso, d) => { const x = new Date(iso); x.setDate(x.getDate() + d
 const MAX_GUESTS = 30;
 const initial = {
   name: '', mobile: '', email: '', checkIn: '', checkOut: '',
-  selection: {}, trekkers: 2, plan: 'room', campfire: false, requests: '',
+  selection: {}, trekkers: 2, plan: 'room', campfire: false, meals: [], requests: '',
 };
 
 export default function Booking({ selectedRoom }) {
@@ -108,7 +109,7 @@ export default function Booking({ selectedRoom }) {
     name: form.name, phone: form.mobile, email: form.email, plan: form.plan,
     selection: form.selection, guests: form.trekkers,
     checkIn: form.checkIn, checkOut: stay ? form.checkOut : '',
-    campfire: form.campfire, notes: form.requests,
+    campfire: form.campfire, meals: form.meals, notes: form.requests,
   });
 
   const submitWhatsApp = (e) => {
@@ -177,7 +178,7 @@ export default function Booking({ selectedRoom }) {
                     form.plan === p.id ? 'border-forest-700 bg-forest-800 text-white' : 'border-forest-900/15 bg-white text-charcoal/75 hover:border-forest-600'}`}>
                     <input type="radio" name="plan" value={p.id} checked={form.plan === p.id} onChange={set('plan')} className="sr-only" />
                     {p.label}
-                    {p.id !== 'room' && <span className="mt-0.5 block text-[11px] opacity-70">+{inr(addOns.trekking.price)}/person</span>}
+                    {p.id !== 'room' && addOns.trekking.price ? <span className="mt-0.5 block text-[11px] opacity-70">+{inr(addOns.trekking.price)}/person</span> : null}
                   </label>
                 ))}
               </div>
@@ -233,6 +234,12 @@ export default function Booking({ selectedRoom }) {
                   <span>Add a campfire evening <span className="text-charcoal/55">(+{inr(addOns.campfire.price)} {addOnUnit(addOns.campfire)})</span></span>
                 </label>
               )}
+              {stay && (
+                <fieldset className="sm:col-span-2">
+                  <legend className="label">Meals <span className="normal-case tracking-normal text-charcoal/45">(optional, tick the meals you'd like)</span></legend>
+                  <MealPicker value={form.meals} onChange={(meals) => setForm((f) => ({ ...f, meals }))} />
+                </fieldset>
+              )}
               <div className="sm:col-span-2">
                 <label htmlFor="requests" className="label">Special requests</label>
                 <textarea id="requests" rows={3} value={form.requests} onChange={set('requests')} className="field resize-none"
@@ -256,11 +263,11 @@ export default function Booking({ selectedRoom }) {
                   ))}
                 </ul>
               ) : (
-                <p className="mt-2 text-sm text-charcoal/55">{stay ? 'Add rooms and choose your dates to see the price.' : 'Choose the number of trekkers to see the price.'}</p>
+                <p className="mt-2 text-sm text-charcoal/55">{stay ? 'Add rooms and choose your dates to see the price.' : 'Trekking charges are confirmed on WhatsApp.'}</p>
               )}
               <p className="mt-3 text-[11px] text-charcoal/50">
-                Room rates are per person per night and include {mealsIncluded.toLowerCase()}. Children are counted as guests;
-                the cottage will confirm any child rates. Final price is confirmed on WhatsApp.
+                Room rates are per person per night. Meals are not included and are charged separately.
+                Children are counted as guests; the cottage will confirm any child rates. Final price is confirmed on WhatsApp.
               </p>
             </div>
 

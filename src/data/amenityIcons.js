@@ -5,9 +5,11 @@
 import {
   Bath, Car, CarTaxiFront, Coffee, Compass, Flower2, Map, Mountain, ShowerHead, Sparkles,
   Sunrise, Tent, Tv, Users, Utensils, Wifi, Flame, Baby, PawPrint, Footprints,
+  Soup, CupSoda, UtensilsCrossed,
 } from 'lucide-react';
 
 export const amenityIcons = {
   Bath, Car, CarTaxiFront, Coffee, Compass, Flower2, Map, Mountain, ShowerHead, Sparkles,
   Sunrise, Tent, Tv, Users, Utensils, Wifi, Flame, Baby, PawPrint, Footprints,
+  Soup, CupSoda, UtensilsCrossed,
 };
